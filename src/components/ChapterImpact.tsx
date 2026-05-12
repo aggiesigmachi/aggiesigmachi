@@ -12,7 +12,7 @@
     text:   text-cream / text-gold-light / text-cream/55
 */
 
-import { useRef, useEffect } from 'react'
+import { useRef, useEffect, useState } from 'react'
 import {
   motion,
   useInView,
@@ -117,6 +117,20 @@ function useCountUp(end: number, decimals = 0) {
   }, [inView, end, decimals])
 
   return ref
+}
+
+function useIsCoarsePointer() {
+  const [isCoarse, setIsCoarse] = useState(false)
+
+  useEffect(() => {
+    const media = window.matchMedia('(hover: none), (pointer: coarse)')
+    const update = () => setIsCoarse(media.matches)
+    update()
+    media.addEventListener('change', update)
+    return () => media.removeEventListener('change', update)
+  }, [])
+
+  return isCoarse
 }
 
 // ─── Section intro ────────────────────────────────────────────────────────────
@@ -271,22 +285,25 @@ function CampusTile({
   stat,
   delay,
   isReduced,
+  isTouch,
 }: {
   stat:      StatItem
   delay:     number
   isReduced: boolean
+  isTouch:    boolean
 }) {
   const ref    = useRef<HTMLDivElement>(null)
   const inView = useInView(ref, { once: true, margin: '-20px' })
   const numRef = useCountUp(stat.value)
+  const shouldAnimate = !isReduced && !isTouch
 
   return (
     <motion.div
       ref={ref}
-      initial={{ opacity: 0, x: isReduced ? 0 : -14 }}
-      animate={inView ? { opacity: 1, x: 0 } : {}}
-      transition={{ duration: 0.6, ease: EASE, delay: isReduced ? 0 : delay }}
-      className="flex items-center gap-4 border-l-2 border-gold-light/30 pl-4 py-3 hover:border-gold-light/65 transition-colors duration-300 cursor-default group"
+      initial={shouldAnimate ? { opacity: 0, x: -14 } : false}
+      animate={shouldAnimate ? (inView ? { opacity: 1, x: 0 } : { opacity: 0, x: -14 }) : { opacity: 1, x: 0 }}
+      transition={{ duration: 0.6, ease: EASE, delay: shouldAnimate ? delay : 0 }}
+      className="flex min-w-0 items-center gap-4 border-l-2 border-gold-light/30 pl-4 py-3 hover:border-gold-light/65 transition-colors duration-300 cursor-default group"
     >
       <span
         ref={numRef}
@@ -414,6 +431,7 @@ function BrotherhoodMosaic({ isReduced, imageOverrides = {}, mosaicLabel = 'Life
 
 export default function ChapterImpact({ contentBlocks, imageOverrides }: { contentBlocks?: Record<string, string>; imageOverrides?: Record<string, string> } = {}) {
   const isReduced = useReducedMotion() ?? false
+  const isTouch = useIsCoarsePointer()
 
   const chapterStats: StatItem[] = CHAPTER_STATS.map(s => {
     const override = s.key ? contentBlocks?.[s.key] : undefined
@@ -423,7 +441,9 @@ export default function ChapterImpact({ contentBlocks, imageOverrides }: { conte
   let campusStats: StatItem[] = CAMPUS_STATS
   if (contentBlocks?.['campus_stats']) {
     try {
-      const parsed = JSON.parse(contentBlocks['campus_stats'])
+      const parsed = typeof contentBlocks['campus_stats'] === 'string'
+        ? JSON.parse(contentBlocks['campus_stats'])
+        : contentBlocks['campus_stats']
       if (Array.isArray(parsed) && parsed.length > 0) campusStats = parsed
     } catch {}
   }
@@ -480,6 +500,7 @@ export default function ChapterImpact({ contentBlocks, imageOverrides }: { conte
                 stat={stat}
                 delay={i * 0.055}
                 isReduced={isReduced}
+                isTouch={isTouch}
               />
             ))}
           </div>

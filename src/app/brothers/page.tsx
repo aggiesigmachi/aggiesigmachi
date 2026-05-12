@@ -23,7 +23,7 @@ export default async function BrothersPage() {
   const contentBlocks: Record<string, string> = {}
   const imageOverrides: Record<string, string> = {}
   for (const b of blocks ?? []) {
-    const val = typeof b.value === 'string' ? b.value : String(b.value)
+    const val = typeof b.value === 'string' ? b.value : JSON.stringify(b.value)
     contentBlocks[b.id] = val
     if (MOSAIC_IDS.includes(b.id)) imageOverrides[b.id] = val
   }
