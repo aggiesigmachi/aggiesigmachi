@@ -50,6 +50,7 @@ Set these in Vercel Project Settings:
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 - `SUPABASE_SERVICE_ROLE_KEY`
 - `NEXT_PUBLIC_SITE_URL`
+- `TRUSTED_ORIGINS` if you need extra preview/staging origins
 - `ADMIN_OWNER_EMAILS`
 - `RESEND_API_KEY` if invite emails should send
 - `GOOGLE_SERVICE_ACCOUNT_EMAIL` if Google Sheets mirroring is enabled
@@ -73,6 +74,7 @@ Keep OAuth provider secrets in the Supabase dashboard unless a server-only integ
 - Do not commit `.env.local`.
 - If any real secret was ever committed, pasted, or shared, rotate it before deploying.
 - Confirm `NEXT_PUBLIC_SITE_URL` is your real production origin.
+- Add any extra Vercel preview/staging domains to `TRUSTED_ORIGINS`.
 - Confirm `ADMIN_OWNER_EMAILS` contains only trusted owner accounts.
 - Confirm Supabase Google OAuth redirect URLs include the production callback URL.
 - Review Vercel logs for missing environment variables after first deploy.

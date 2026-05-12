@@ -94,7 +94,7 @@ function useTilt(maxDeg = 7) {
 
 function useCountUp(end: number, decimals = 0) {
   const ref    = useRef<HTMLSpanElement>(null)
-  const inView = useInView(ref, { once: true, margin: '-80px' })
+  const inView = useInView(ref, { once: true, margin: '-20px' })
 
   useEffect(() => {
     if (!inView) return
@@ -123,7 +123,7 @@ function useCountUp(end: number, decimals = 0) {
 
 function SectionIntro({ eyebrow, heading, subheading }: { eyebrow: string; heading: string; subheading: string }) {
   const ref    = useRef<HTMLDivElement>(null)
-  const inView = useInView(ref, { once: true, margin: '-60px' })
+  const inView = useInView(ref, { once: true, margin: '-20px' })
 
   const container = {
     hidden: {},
@@ -181,7 +181,7 @@ function SectionIntro({ eyebrow, heading, subheading }: { eyebrow: string; headi
 
 function BlockLabel({ label, delay = 0 }: { label: string; delay?: number }) {
   const ref    = useRef<HTMLDivElement>(null)
-  const inView = useInView(ref, { once: true, margin: '-60px' })
+  const inView = useInView(ref, { once: true, margin: '-20px' })
 
   return (
     <motion.div
@@ -211,7 +211,7 @@ function ImpactCard({
   isReduced: boolean
 }) {
   const wrapRef = useRef<HTMLDivElement>(null)
-  const inView  = useInView(wrapRef, { once: true, margin: '-60px' })
+  const inView  = useInView(wrapRef, { once: true, margin: '-20px' })
   const tilt    = useTilt(7)
   const numRef  = useCountUp(stat.value, stat.decimals ?? 0)
 
@@ -277,7 +277,7 @@ function CampusTile({
   isReduced: boolean
 }) {
   const ref    = useRef<HTMLDivElement>(null)
-  const inView = useInView(ref, { once: true, margin: '-60px' })
+  const inView = useInView(ref, { once: true, margin: '-20px' })
   const numRef = useCountUp(stat.value)
 
   return (
@@ -372,7 +372,7 @@ function MosaicPhoto({
 function BrotherhoodMosaic({ isReduced, imageOverrides = {}, mosaicLabel = 'Life in the Chapter' }: { isReduced: boolean; imageOverrides?: Record<string, string>; mosaicLabel?: string }) {
   const mosaicCells = DEFAULT_MOSAIC_CELLS.map(c => imageOverrides[c.id] ? { ...c, src: imageOverrides[c.id] } : c)
   const headerRef = useRef<HTMLDivElement>(null)
-  const inView    = useInView(headerRef, { once: true, margin: '-60px' })
+  const inView    = useInView(headerRef, { once: true, margin: '-20px' })
 
   return (
     <div>
