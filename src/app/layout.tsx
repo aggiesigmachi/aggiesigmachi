@@ -3,6 +3,7 @@ import { Inter, Noto_Serif } from 'next/font/google'
 import './globals.css'
 import LoadingScreen from '@/components/LoadingScreen'
 import NavbarWrapper from '@/components/NavbarWrapper'
+import { getSiteOrigin } from '@/lib/security/request'
 
 /*
   Font strategy (DESIGN.md):
@@ -35,7 +36,7 @@ export const viewport: Viewport = {
 }
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'),
+  metadataBase: new URL(getSiteOrigin()),
   title: 'Sigma Chi — Texas A&M | Brotherhood Without Compromise',
   description:
     'Sigma Chi Fraternity at Texas A&M University. Building men of character, scholarship, and leadership since 1855.',

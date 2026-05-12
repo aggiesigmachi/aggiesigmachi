@@ -1,5 +1,6 @@
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { getAdminProfile, isAdminRole, isOwnerEmail } from '@/lib/security/admin'
+import { getSiteOrigin } from '@/lib/security/request'
 import { NextRequest, NextResponse } from 'next/server'
 import { Resend } from 'resend'
 import { z } from 'zod'
@@ -35,7 +36,7 @@ async function sendInviteEmail(toEmail: string, role: string) {
   const resend = new Resend(apiKey)
   const roleLabel = escapeHtml(ROLE_LABELS[role] ?? role)
   const safeToEmail = escapeHtml(toEmail)
-  const loginUrl = escapeHtml(`${process.env.NEXT_PUBLIC_SITE_URL ?? 'https://your-site.com'}/login`)
+  const loginUrl = escapeHtml(`${getSiteOrigin()}/login?next=${encodeURIComponent('/admin/recruitment')}`)
 
   await resend.emails.send({
     from:    'Sigma Chi Portal <onboarding@resend.dev>',

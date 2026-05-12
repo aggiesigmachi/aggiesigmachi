@@ -1,6 +1,12 @@
+export const DEFAULT_PRODUCTION_ORIGIN = 'https://aggiesigmachi.vercel.app'
+
+export function getSiteOrigin() {
+  return process.env.NEXT_PUBLIC_SITE_URL ?? DEFAULT_PRODUCTION_ORIGIN
+}
+
 export function getTrustedOrigins() {
   return [
-    process.env.NEXT_PUBLIC_SITE_URL,
+    getSiteOrigin(),
     process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined,
     ...(process.env.TRUSTED_ORIGINS ?? '').split(',').map(origin => origin.trim()).filter(Boolean),
     process.env.NODE_ENV !== 'production' ? 'http://localhost:3000' : undefined,

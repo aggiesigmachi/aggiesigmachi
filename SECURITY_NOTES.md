@@ -73,7 +73,7 @@ Keep OAuth provider secrets in the Supabase dashboard unless a server-only integ
 
 - Do not commit `.env.local`.
 - If any real secret was ever committed, pasted, or shared, rotate it before deploying.
-- Confirm `NEXT_PUBLIC_SITE_URL` is your real production origin.
+- Confirm `NEXT_PUBLIC_SITE_URL` is `https://aggiesigmachi.vercel.app` or your final custom production origin.
 - Add any extra Vercel preview/staging domains to `TRUSTED_ORIGINS`.
 - Confirm `ADMIN_OWNER_EMAILS` contains only trusted owner accounts.
 - Confirm Supabase Google OAuth redirect URLs include the production callback URL.

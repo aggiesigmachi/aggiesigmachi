@@ -1,10 +1,10 @@
 import { createClient } from '@/lib/supabase/server'
 import { NextResponse, type NextRequest } from 'next/server'
-import { safeRedirectPath } from '@/lib/security/request'
+import { getSiteOrigin, safeRedirectPath } from '@/lib/security/request'
 
 export async function GET(request: NextRequest) {
-  const origin = process.env.NODE_ENV === 'production' && process.env.NEXT_PUBLIC_SITE_URL
-    ? process.env.NEXT_PUBLIC_SITE_URL
+  const origin = process.env.NODE_ENV === 'production'
+    ? getSiteOrigin()
     : request.nextUrl.origin
   const redirectTo = new URL('/auth/callback', origin)
   redirectTo.searchParams.set('next', safeRedirectPath(request.nextUrl.searchParams.get('next')))
