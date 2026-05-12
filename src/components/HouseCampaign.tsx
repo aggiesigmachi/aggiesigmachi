@@ -366,7 +366,7 @@ function ImageGallery({ cells, label }: { cells: GalleryCell[]; label?: string }
 
 // ─── Section 4 — Alumni CTA ───────────────────────────────────────────────────
 
-function AlumniCTA({ heading, body, primaryLabel, secondaryLabel, eyebrow }: { heading?: string; body?: string; primaryLabel?: string; secondaryLabel?: string; eyebrow?: string }) {
+function AlumniCTA({ heading, body, secondaryLabel, eyebrow }: { heading?: string; body?: string; secondaryLabel?: string; eyebrow?: string }) {
   const ref    = useRef<HTMLDivElement>(null)
   const inView = useInView(ref, { once: true, margin: '-60px' })
 
@@ -429,12 +429,8 @@ function AlumniCTA({ heading, body, primaryLabel, secondaryLabel, eyebrow }: { h
             {body ?? 'Your support invests in the men this chapter produces, the traditions we protect, and the legacy we carry forward.'}
           </motion.p>
 
-          <motion.div
-            variants={fadeUp}
-            className="flex flex-col sm:flex-row items-center gap-4 pt-2"
-          >
-            <CTAButton label={primaryLabel   ?? 'Support the House Campaign'} href="#campaign" variant="gold" />
-            <CTAButton label={secondaryLabel ?? 'Contact Alumni Leadership'}  href="/contact"  variant="ghost" />
+          <motion.div variants={fadeUp} className="pt-2">
+            <CTAButton label={secondaryLabel ?? 'Contact Alumni Leadership'} href="/contact" variant="gold" />
           </motion.div>
         </motion.div>
       </div>
@@ -486,7 +482,6 @@ export default function HouseCampaign({ imageOverrides = {}, contentBlocks = {} 
         eyebrow={contentBlocks['house_cta_eyebrow']}
         heading={contentBlocks['house_cta_heading']}
         body={contentBlocks['house_cta_body']}
-        primaryLabel={contentBlocks['house_cta_button_primary']   || undefined}
         secondaryLabel={contentBlocks['house_cta_button_secondary'] || undefined}
       />
     </>
