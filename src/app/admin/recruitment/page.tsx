@@ -1,14 +1,22 @@
-import { createClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/server'
+import { requireAdmin } from '@/lib/security/admin-server'
 import RecruitmentClient from '@/components/admin/RecruitmentClient'
 import EventsAdminClient from '@/components/admin/EventsAdminClient'
 
 export default async function RecruitmentPage() {
-  const supabase = await createClient()
+  await requireAdmin(['exec', 'rush_chair'])
+  const supabase = createServiceClient()
 
-  const [{ data: submissions }, { data: events }] = await Promise.all([
+  const [
+    { data: submissions, error: submissionsError },
+    { data: events, error: eventsError },
+  ] = await Promise.all([
     supabase.from('pnm_submissions').select('*').order('submitted_at', { ascending: false }),
     supabase.from('rush_events').select('*').order('date', { ascending: true }),
   ])
+
+  if (submissionsError) console.error('Unable to load PNM submissions:', submissionsError.message)
+  if (eventsError) console.error('Unable to load rush events:', eventsError.message)
 
   return (
     <div className="max-w-6xl mx-auto flex flex-col gap-12">

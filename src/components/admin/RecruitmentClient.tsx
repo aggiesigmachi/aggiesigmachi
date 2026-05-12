@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import { createClient } from '@/lib/supabase/client'
 
 interface Submission {
   id: string
@@ -235,7 +234,6 @@ export default function RecruitmentClient({ initialSubmissions }: { initialSubmi
   const [goingToBidMessage, setGoingToBidMessage] = useState('')
   const [biddedMessage, setBiddedMessage] = useState('')
   const [clearing, setClearing] = useState(false)
-  const supabase = createClient()
 
   const q = search.toLowerCase()
   const matches = (s: Submission) =>
@@ -250,29 +248,62 @@ export default function RecruitmentClient({ initialSubmissions }: { initialSubmi
   const goingToBid   = submissions.filter(s => s.category === 'going_to_bid' && matches(s))
   const bidded       = submissions.filter(s => s.category === 'bidded'      && matches(s))
 
+  async function updateSubmission(id: string, updates: Partial<Pick<Submission, 'category' | 'bid_date' | 'bid_status' | 'notes'>>) {
+    const res = await fetch('/api/admin/update-submission', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, ...updates }),
+    })
+    const body = await res.json().catch(() => ({}))
+    if (!res.ok) throw new Error(body.error ?? 'Unable to update submission.')
+    return body.submission as Submission
+  }
+
   async function setCategory(id: string, category: Submission['category'], bidDate?: string | null) {
+    const previous = submissions
     setSubmissions(prev => prev.map(s =>
       s.id === id ? { ...s, category, bid_date: bidDate ?? null } : s
     ))
-    await supabase.from('pnm_submissions')
-      .update({ category, bid_date: bidDate ?? null })
-      .eq('id', id)
+    try {
+      const updated = await updateSubmission(id, { category, bid_date: bidDate ?? null })
+      setSubmissions(prev => prev.map(s => s.id === id ? updated : s))
+    } catch (error) {
+      setSubmissions(previous)
+      alert(error instanceof Error ? error.message : 'Unable to update submission.')
+    }
   }
 
   async function setBidDate(id: string, date: string) {
+    const previous = submissions
     setSubmissions(prev => prev.map(s => s.id === id ? { ...s, bid_date: date } : s))
-    await supabase.from('pnm_submissions').update({ bid_date: date }).eq('id', id)
+    try {
+      const updated = await updateSubmission(id, { bid_date: date })
+      setSubmissions(prev => prev.map(s => s.id === id ? updated : s))
+    } catch (error) {
+      setSubmissions(previous)
+      alert(error instanceof Error ? error.message : 'Unable to update submission.')
+    }
   }
 
   async function setBidStatus(id: string, status: 'accepted' | 'denied' | 'still_deciding' | null) {
+    const previous = submissions
     setSubmissions(prev => prev.map(s => s.id === id ? { ...s, bid_status: status } : s))
-    await supabase.from('pnm_submissions').update({ bid_status: status }).eq('id', id)
+    try {
+      const updated = await updateSubmission(id, { bid_status: status })
+      setSubmissions(prev => prev.map(s => s.id === id ? updated : s))
+    } catch (error) {
+      setSubmissions(previous)
+      alert(error instanceof Error ? error.message : 'Unable to update submission.')
+    }
   }
 
   async function saveNote(id: string, note: string) {
-    const { error } = await supabase.from('pnm_submissions').update({ notes: note }).eq('id', id)
-    if (error) { alert(error.message); return }
-    setSubmissions(prev => prev.map(s => s.id === id ? { ...s, notes: note } : s))
+    try {
+      const updated = await updateSubmission(id, { notes: note })
+      setSubmissions(prev => prev.map(s => s.id === id ? updated : s))
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Unable to update submission.')
+    }
   }
 
   async function clearAllSubmissions() {
