@@ -4,11 +4,32 @@ export function getSiteOrigin() {
   return process.env.NEXT_PUBLIC_SITE_URL ?? DEFAULT_PRODUCTION_ORIGIN
 }
 
+function originVariants(origin?: string) {
+  if (!origin) return []
+  try {
+    const url = new URL(origin)
+    const variants = [url.origin]
+    if (url.hostname.startsWith('www.')) {
+      url.hostname = url.hostname.replace(/^www\./, '')
+      variants.push(url.origin)
+    } else {
+      url.hostname = `www.${url.hostname}`
+      variants.push(url.origin)
+    }
+    return variants
+  } catch {
+    return [origin]
+  }
+}
+
 export function getTrustedOrigins() {
   return [
-    getSiteOrigin(),
+    ...originVariants(getSiteOrigin()),
     process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined,
-    ...(process.env.TRUSTED_ORIGINS ?? '').split(',').map(origin => origin.trim()).filter(Boolean),
+    ...(process.env.TRUSTED_ORIGINS ?? '')
+      .split(',')
+      .flatMap(origin => originVariants(origin.trim()))
+      .filter(Boolean),
     process.env.NODE_ENV !== 'production' ? 'http://localhost:3000' : undefined,
     process.env.NODE_ENV !== 'production' ? 'http://localhost:3001' : undefined,
   ].filter(Boolean) as string[]
