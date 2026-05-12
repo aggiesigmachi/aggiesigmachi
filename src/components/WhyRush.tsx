@@ -62,6 +62,7 @@ function FeatureCard({ prop, delay }: { prop: ValueProp; delay: number }) {
   const [flipped, setFlipped] = useState(false)
 
   const CARD_BASE = 'rounded-[2px] border border-outline-subtle bg-white overflow-hidden'
+  const CARD_HEIGHT = prop.quote ? 'min-h-[400px] sm:min-h-[360px] lg:min-h-[300px]' : 'min-h-[260px]'
   const SHADOW    = '0 2px 12px rgba(87,0,0,0.05)'
 
   // ── Reduced motion: skip flip, show back content as normal card ──────────────
@@ -88,7 +89,7 @@ function FeatureCard({ prop, delay }: { prop: ValueProp; delay: number }) {
         {prop.quote && (
           <blockquote className="mt-auto border-l-2 border-gold/50 pl-4 pt-1">
             <p className="font-serif text-ink italic text-[13px] md:text-[14px] leading-[1.75] mb-2">"{prop.quote.text}"</p>
-            <cite className="font-inter text-[10px] font-semibold tracking-[0.15em] uppercase text-gold not-italic">— {prop.quote.author}</cite>
+            <cite className="block font-inter text-[10px] font-semibold tracking-[0.12em] sm:tracking-[0.15em] uppercase text-gold not-italic leading-relaxed break-words">— {prop.quote.author}</cite>
           </blockquote>
         )}
       </motion.div>
@@ -102,7 +103,7 @@ function FeatureCard({ prop, delay }: { prop: ValueProp; delay: number }) {
       initial={{ opacity: 0, y: 48 }}
       animate={inView ? { opacity: 1, y: 0 } : {}}
       transition={{ duration: 0.72, ease: EASE, delay }}
-      className="cursor-pointer min-h-[260px]"
+      className={`cursor-pointer ${CARD_HEIGHT}`}
       style={{ perspective: '1000px' }}
       onMouseEnter={() => setFlipped(true)}
       onMouseLeave={() => setFlipped(false)}
@@ -110,7 +111,7 @@ function FeatureCard({ prop, delay }: { prop: ValueProp; delay: number }) {
     >
       {/* 3D inner wrapper */}
       <div
-        className="relative min-h-[260px]"
+        className={`relative ${CARD_HEIGHT}`}
         style={{
           transformStyle: 'preserve-3d',
           transform:      `rotateY(${flipped ? 180 : 0}deg)`,
@@ -199,7 +200,7 @@ function FeatureCard({ prop, delay }: { prop: ValueProp; delay: number }) {
               <p className="font-serif text-ink italic text-[13px] md:text-[14px] leading-[1.75] mb-2">
                 "{prop.quote.text}"
               </p>
-              <cite className="font-inter text-[10px] font-semibold tracking-[0.15em] uppercase text-gold not-italic">
+              <cite className="block font-inter text-[10px] font-semibold tracking-[0.12em] sm:tracking-[0.15em] uppercase text-gold not-italic leading-relaxed break-words">
                 — {prop.quote.author}
               </cite>
             </blockquote>
