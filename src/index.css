@@ -1,0 +1,42 @@
+@import "tailwindcss";
+
+@theme {
+  --font-garamond: 'EB Garamond', Georgia, serif;
+  --font-inter: 'Inter', system-ui, sans-serif;
+  --color-gold: #C9A84C;
+  --color-gold-light: #E8C96A;
+  --color-crimson: #8B0000;
+  --color-crimson-dark: #050000;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+  font-family: 'Inter', system-ui, sans-serif;
+  background: #000;
+}
+
+#root {
+  width: 100%;
+  min-height: 100svh;
+}
+
+/* Hero headline responsive sizing — keeps long words like
+   "Brotherhood" / "Compromise" on a single line on phones. */
+.hero-headline {
+  font-size: clamp(3rem, 9vw, 7.5rem);
+}
+@media (max-width: 639px) {
+  .hero-headline {
+    font-size: clamp(2.5rem, 10vw, 3.5rem);
+  }
+}
