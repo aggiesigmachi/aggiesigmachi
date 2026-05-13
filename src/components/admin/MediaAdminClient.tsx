@@ -2,6 +2,7 @@
 
 import { useState, useRef } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import ImageCropModal from './ImageCropModal'
 
 interface MediaSlot {
   id: string
@@ -9,6 +10,7 @@ interface MediaSlot {
   defaultSrc: string
   currentSrc: string
   type?: 'image' | 'video'
+  circularCrop?: boolean  // shows 1:1 circle crop modal before upload
 }
 
 interface ImageSection {
@@ -23,13 +25,17 @@ export default function MediaAdminClient({ sections }: { sections: ImageSection[
   )
   const [uploading, setUploading] = useState<string | null>(null)
   const [justSaved, setJustSaved] = useState<string | null>(null)
+
+  // Crop modal state
+  const [pendingCrop, setPendingCrop] = useState<{ file: File; slot: MediaSlot } | null>(null)
+
   const inputRefs = useRef<Record<string, HTMLInputElement | null>>({})
   const supabase = createClient()
 
-  async function handleUpload(slotId: string, defaultSrc: string, file: File) {
-    setUploading(slotId)
+  async function handleUpload(slot: MediaSlot, file: File) {
+    setUploading(slot.id)
     const ext = file.name.split('.').pop()
-    const path = `${slotId}.${ext}`
+    const path = `${slot.id}.${ext}`
 
     const { error: uploadError } = await supabase.storage
       .from('site-media')
@@ -42,14 +48,30 @@ export default function MediaAdminClient({ sections }: { sections: ImageSection[
 
     const { error: dbError } = await supabase
       .from('content_blocks')
-      .upsert({ id: slotId, value: publicUrl, updated_at: new Date().toISOString() })
+      .upsert({ id: slot.id, value: publicUrl, updated_at: new Date().toISOString() })
 
     if (dbError) { alert(dbError.message); setUploading(null); return }
 
-    setSrcs(prev => ({ ...prev, [slotId]: publicUrl }))
+    setSrcs(prev => ({ ...prev, [slot.id]: publicUrl }))
     setUploading(null)
-    setJustSaved(slotId)
+    setJustSaved(slot.id)
     setTimeout(() => setJustSaved(null), 2500)
+  }
+
+  function handleFileSelect(slot: MediaSlot, file: File) {
+    if (slot.circularCrop) {
+      setPendingCrop({ file, slot })
+    } else {
+      handleUpload(slot, file)
+    }
+  }
+
+  async function handleCropApply(blob: Blob) {
+    if (!pendingCrop) return
+    const { slot } = pendingCrop
+    setPendingCrop(null)
+    const croppedFile = new File([blob], 'image.png', { type: 'image/png' })
+    await handleUpload(slot, croppedFile)
   }
 
   return (
@@ -73,16 +95,20 @@ export default function MediaAdminClient({ sections }: { sections: ImageSection[
 
               return (
                 <div key={slot.id} className="bg-white border border-gray-200 rounded-xl flex flex-col">
-                  <div className="relative aspect-video bg-gray-900 overflow-hidden rounded-t-xl">
+
+                  {/* Preview */}
+                  <div className={`relative bg-gray-900 overflow-hidden rounded-t-xl ${slot.circularCrop ? 'aspect-square' : 'aspect-video'}`}>
                     {isVideo ? (
-                      <video
-                        src={currentSrc || slot.defaultSrc}
-                        autoPlay
-                        loop
-                        muted
-                        playsInline
-                        className="w-full h-full object-cover"
-                      />
+                      <video src={currentSrc || slot.defaultSrc} autoPlay loop muted playsInline className="w-full h-full object-cover" />
+                    ) : slot.circularCrop ? (
+                      <div className="w-full h-full flex items-center justify-center bg-gray-100">
+                        <img
+                          src={currentSrc || slot.defaultSrc}
+                          alt={slot.label}
+                          className="w-3/4 h-3/4 object-cover rounded-full border-4 border-white shadow"
+                          onError={e => { const img = e.target as HTMLImageElement; if (img.src !== slot.defaultSrc) img.src = slot.defaultSrc }}
+                        />
+                      </div>
                     ) : (
                       <img
                         src={currentSrc}
@@ -92,10 +118,7 @@ export default function MediaAdminClient({ sections }: { sections: ImageSection[
                         loading="eager"
                         decoding="async"
                         className="w-full h-full object-cover"
-                        onError={e => {
-                          const img = e.target as HTMLImageElement
-                          if (img.src !== slot.defaultSrc) img.src = slot.defaultSrc
-                        }}
+                        onError={e => { const img = e.target as HTMLImageElement; if (img.src !== slot.defaultSrc) img.src = slot.defaultSrc }}
                       />
                     )}
 
@@ -116,6 +139,7 @@ export default function MediaAdminClient({ sections }: { sections: ImageSection[
                     <div className="flex flex-col gap-0.5 min-w-0">
                       <p className="text-sm font-medium text-gray-700 leading-snug truncate">{slot.label}</p>
                       {isVideo && <p className="text-[10px] text-gray-400">MP4 recommended</p>}
+                      {slot.circularCrop && <p className="text-[10px] text-gray-400">1:1 circle crop</p>}
                     </div>
                     <input
                       ref={el => { inputRefs.current[slot.id] = el }}
@@ -124,7 +148,7 @@ export default function MediaAdminClient({ sections }: { sections: ImageSection[
                       className="hidden"
                       onChange={e => {
                         const file = e.target.files?.[0]
-                        if (file) handleUpload(slot.id, slot.defaultSrc, file)
+                        if (file) handleFileSelect(slot, file)
                         e.target.value = ''
                       }}
                     />
@@ -142,6 +166,17 @@ export default function MediaAdminClient({ sections }: { sections: ImageSection[
           </div>
         </div>
       ))}
+
+      {/* Crop modal */}
+      {pendingCrop && (
+        <ImageCropModal
+          file={pendingCrop.file}
+          aspectRatio={1}
+          circularCrop={true}
+          onApply={handleCropApply}
+          onCancel={() => setPendingCrop(null)}
+        />
+      )}
     </div>
   )
 }
