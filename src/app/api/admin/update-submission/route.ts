@@ -43,6 +43,11 @@ export async function PATCH(req: NextRequest) {
 
   if (error) {
     console.error('Unable to update PNM submission:', error.message)
+    if (error.code === '23514' && error.message.includes('pnm_submissions_category_check')) {
+      return NextResponse.json({
+        error: 'The recruitment pipeline database constraint needs to be updated before using this status.',
+      }, { status: 500 })
+    }
     return NextResponse.json({ error: 'Unable to update submission.' }, { status: 500 })
   }
 
