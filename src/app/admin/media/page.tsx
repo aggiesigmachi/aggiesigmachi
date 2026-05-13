@@ -18,10 +18,9 @@ export interface ImageSection {
 export const IMAGE_SECTIONS: ImageSection[] = [
   {
     page: 'Site Branding',
-    description: 'Logo shown in the navbar and favicon shown in the browser tab.',
+    description: 'Logo shown in the navbar.',
     slots: [
       { id: 'site_logo_url',    label: 'Navbar Logo',   defaultSrc: '/images/logo.png' },
-      { id: 'site_favicon_url', label: 'Favicon (browser tab icon)', defaultSrc: '/favicon.svg', circularCrop: true },
     ],
   },
   {
