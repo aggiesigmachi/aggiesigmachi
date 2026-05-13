@@ -182,16 +182,18 @@ function Portrait({ member, size }: { member: Member; size: 'lg' | 'sm' }) {
 
 interface CardProps {
   member: Member
+  order: number
   size: 'lg' | 'sm'
   delay: number
   isReduced: boolean
 }
 
-function MemberCard({ member, size, delay, isReduced }: CardProps) {
+function MemberCard({ member, order, size, delay, isReduced }: CardProps) {
   const wrapRef = useRef<HTMLDivElement>(null)
   const inView  = useInView(wrapRef, { once: true, margin: '-80px' })
   const tilt    = useTilt(size === 'lg' ? 5 : 7)
   const isLg    = size === 'lg'
+  const displayOrder = String(order).padStart(2, '0')
 
   return (
     /*
@@ -234,11 +236,11 @@ function MemberCard({ member, size, delay, isReduced }: CardProps) {
             {/* ID + role — inline, editorial watermark style */}
             <div className="flex items-baseline gap-2.5 mb-1 min-w-0">
               <span
-                className="font-serif font-bold text-crimson leading-none select-none opacity-[0.13]"
+                className="shrink-0 font-serif font-bold text-crimson leading-none select-none opacity-[0.13] tabular-nums whitespace-nowrap"
                 style={{ fontSize: isLg ? '2.6rem' : '1.9rem' }}
                 aria-hidden="true"
               >
-                {member.id}
+                {displayOrder}
               </span>
               <p className="font-inter text-[10px] font-semibold tracking-[0.1em] sm:tracking-[0.15em] uppercase text-crimson leading-snug">
                 {member.role}
@@ -283,8 +285,9 @@ function FloatingComposition({ members }: { members: Member[] }) {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5 md:gap-6 items-start">
         {members.map((member, i) => (
           <MemberCard
-            key={member.id}
+            key={member.id ?? `${member.name}-${i}`}
             member={member}
+            order={i + 1}
             size="sm"
             delay={i * 0.14}
             isReduced={isReduced}
