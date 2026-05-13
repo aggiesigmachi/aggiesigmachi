@@ -51,15 +51,20 @@ export async function generateMetadata(): Promise<Metadata> {
     description:
       'Sigma Chi Fraternity at Texas A&M University. Building men of character, scholarship, and leadership since 1855.',
     icons: {
-      icon: faviconUrl !== '/favicon.svg'
+      icon: faviconUrl && faviconUrl !== '/favicon.svg'
         ? [{ url: faviconUrl, type: isSvg ? 'image/svg+xml' : 'image/png', sizes: 'any' }]
         : [
-            { url: '/favicon-16x16.png', type: 'image/png', sizes: '16x16' },
-            { url: '/favicon-32x32.png', type: 'image/png', sizes: '32x32' },
-            { url: '/favicon-512x512.png', type: 'image/png', sizes: '512x512' },
+            { url: '/favicon.ico',        sizes: 'any' },
+            { url: '/favicon-16x16.png',  type: 'image/png', sizes: '16x16'  },
+            { url: '/favicon-32x32.png',  type: 'image/png', sizes: '32x32'  },
+            { url: '/favicon-512x512.png',type: 'image/png', sizes: '512x512'},
           ],
-      shortcut: [faviconUrl !== '/favicon.svg' ? faviconUrl : '/favicon-32x32.png'],
-      apple: [{ url: '/apple-touch-icon.png', type: 'image/png', sizes: '180x180' }],
+      shortcut: [faviconUrl && faviconUrl !== '/favicon.svg' ? faviconUrl : '/favicon.ico'],
+      apple:    [{ url: '/apple-touch-icon.png', type: 'image/png', sizes: '180x180' }],
+      other: [
+        { rel: 'android-chrome', url: '/android-chrome-192x192.png', sizes: '192x192' },
+        { rel: 'android-chrome', url: '/android-chrome-512x512.png', sizes: '512x512' },
+      ],
     },
     openGraph: {
       title: 'Sigma Chi — Texas A&M',
