@@ -299,12 +299,28 @@ export default function ContentAdminClient({
 
   // ── Save helpers ──────────────────────────────────────────────────────────
 
+  async function saveContentBlock(id: string, value: string) {
+    const res = await fetch('/api/admin/content-block', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, value }),
+    })
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}))
+      throw new Error(data.error ?? 'Unable to save content.')
+    }
+  }
+
   async function saveField(id: string) {
     setSaving(id)
-    const { error } = await supabase.from('content_blocks').upsert({ id, value: content[id] ?? '', updated_at: new Date().toISOString() })
-    setSaving(null)
-    if (error) { alert(error.message); return }
-    setSaved(id); setTimeout(() => setSaved(null), 2000)
+    try {
+      await saveContentBlock(id, content[id] ?? '')
+      setSaved(id); setTimeout(() => setSaved(null), 2000)
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Unable to save content.')
+    } finally {
+      setSaving(null)
+    }
   }
 
   function setField(id: string) { return (v: string) => setContent(c => ({ ...c, [id]: v })) }
@@ -312,10 +328,14 @@ export default function ContentAdminClient({
 
   async function saveJson(id: string, value: unknown) {
     setJsonSaving(s => ({ ...s, [id]: true }))
-    const { error } = await supabase.from('content_blocks').upsert({ id, value: JSON.stringify(value), updated_at: new Date().toISOString() })
-    setJsonSaving(s => ({ ...s, [id]: false }))
-    if (error) { alert(error.message); return }
-    setJsonSaved(s => ({ ...s, [id]: true })); setTimeout(() => setJsonSaved(s => ({ ...s, [id]: false })), 2000)
+    try {
+      await saveContentBlock(id, JSON.stringify(value))
+      setJsonSaved(s => ({ ...s, [id]: true })); setTimeout(() => setJsonSaved(s => ({ ...s, [id]: false })), 2000)
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Unable to save content.')
+    } finally {
+      setJsonSaving(s => ({ ...s, [id]: false }))
+    }
   }
 
   // ── Tab content ───────────────────────────────────────────────────────────

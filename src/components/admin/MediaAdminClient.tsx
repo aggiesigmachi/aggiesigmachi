@@ -46,11 +46,18 @@ export default function MediaAdminClient({ sections }: { sections: ImageSection[
     const { data } = supabase.storage.from('site-media').getPublicUrl(path)
     const publicUrl = data.publicUrl
 
-    const { error: dbError } = await supabase
-      .from('content_blocks')
-      .upsert({ id: slot.id, value: publicUrl, updated_at: new Date().toISOString() })
+    const res = await fetch('/api/admin/content-block', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: slot.id, value: publicUrl }),
+    })
 
-    if (dbError) { alert(dbError.message); setUploading(null); return }
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}))
+      alert(data.error ?? 'Unable to save media.')
+      setUploading(null)
+      return
+    }
 
     setSrcs(prev => ({ ...prev, [slot.id]: publicUrl }))
     setUploading(null)

@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import { Reorder, useDragControls } from 'framer-motion'
-import { createClient } from '@/lib/supabase/client'
 
 interface ChapterField {
   id: string
@@ -79,30 +78,44 @@ export default function StatsAdminClient({
   const [campusSaving, setCampusSaving] = useState(false)
   const [campusSaved,  setCampusSaved]  = useState(false)
 
-  const supabase = createClient()
+  async function saveContentBlock(id: string, value: string) {
+    const res = await fetch('/api/admin/content-block', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, value }),
+    })
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}))
+      throw new Error(data.error ?? 'Unable to save content.')
+    }
+  }
 
   async function handleSaveStat(id: string) {
     setSaving(id)
-    const { error } = await supabase
-      .from('content_blocks')
-      .upsert({ id, value: content[id] ?? '', updated_at: new Date().toISOString() })
-    setSaving(null)
-    if (error) { alert(error.message); return }
-    setSaved(id)
-    setTimeout(() => setSaved(null), 2000)
+    try {
+      await saveContentBlock(id, content[id] ?? '')
+      setSaved(id)
+      setTimeout(() => setSaved(null), 2000)
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Unable to save content.')
+    } finally {
+      setSaving(null)
+    }
   }
 
   async function handleSaveCampus() {
     setCampusSaving(true)
     // Strip _key before saving
     const toSave = campusStats.map(({ value, label }) => ({ value, label }))
-    const { error } = await supabase
-      .from('content_blocks')
-      .upsert({ id: 'campus_stats', value: JSON.stringify(toSave), updated_at: new Date().toISOString() })
-    setCampusSaving(false)
-    if (error) { alert(error.message); return }
-    setCampusSaved(true)
-    setTimeout(() => setCampusSaved(false), 2000)
+    try {
+      await saveContentBlock('campus_stats', JSON.stringify(toSave))
+      setCampusSaved(true)
+      setTimeout(() => setCampusSaved(false), 2000)
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Unable to save content.')
+    } finally {
+      setCampusSaving(false)
+    }
   }
 
   function addCampusRow() {
