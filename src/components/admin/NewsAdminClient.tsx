@@ -4,7 +4,6 @@ import { useState, useCallback, useRef } from 'react'
 import { useEditor, EditorContent } from '@tiptap/react'
 import type { Editor } from '@tiptap/core'
 import StarterKit from '@tiptap/starter-kit'
-import { createClient } from '@/lib/supabase/client'
 import ImageCropModal from './ImageCropModal'
 
 interface NewsArticle {
@@ -18,6 +17,8 @@ interface NewsArticle {
   is_published: boolean
   created_at: string
 }
+
+type NewsArticleInput = Partial<NewsArticle> & { updated_at?: string }
 
 const EMPTY_FORM = {
   title: '',
@@ -118,7 +119,27 @@ export default function NewsAdminClient({ initialArticles }: { initialArticles: 
   const [error, setError]             = useState<string | null>(null)
   const [slugTouched, setSlugTouched] = useState(false)
   const photoRef = useRef<HTMLInputElement>(null)
-  const supabase = createClient()
+
+  async function saveArticle(action: 'insert' | 'update', values: NewsArticleInput, id?: string) {
+    const res = await fetch('/api/admin/table-row', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ table: 'news_articles', action, id, values }),
+    })
+    const body = await res.json().catch(() => ({}))
+    if (!res.ok) throw new Error(body.error ?? 'Unable to save article.')
+    return body.row as NewsArticle
+  }
+
+  async function deleteArticle(id: string) {
+    const res = await fetch('/api/admin/table-row', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ table: 'news_articles', action: 'delete', id }),
+    })
+    const body = await res.json().catch(() => ({}))
+    if (!res.ok) throw new Error(body.error ?? 'Unable to delete article.')
+  }
 
   function openAdd() {
     setForm({ ...EMPTY_FORM })
@@ -182,10 +203,13 @@ export default function NewsAdminClient({ initialArticles }: { initialArticles: 
 
   async function uploadImage(id: string, file: File): Promise<string | null> {
     const path = `news/${id}.png`
-    const { error: uploadErr } = await supabase.storage.from('site-media').upload(path, file, { upsert: true })
-    if (uploadErr) { setError(uploadErr.message); return null }
-    const { data } = supabase.storage.from('site-media').getPublicUrl(path)
-    return data.publicUrl
+    const formData = new FormData()
+    formData.append('path', path)
+    formData.append('file', file)
+    const res = await fetch('/api/admin/upload-media', { method: 'POST', body: formData })
+    const body = await res.json().catch(() => ({}))
+    if (!res.ok) { setError(body.error ?? 'Unable to upload image.'); return null }
+    return body.publicUrl
   }
 
   async function handleSave() {
@@ -211,9 +235,14 @@ export default function NewsAdminClient({ initialArticles }: { initialArticles: 
         is_published: form.is_published,
         updated_at: new Date().toISOString(),
       }
-      const { error: err } = await supabase.from('news_articles').update(payload).eq('id', editing.id)
-      if (err) { setError(err.message); setSaving(false); return }
-      setArticles(prev => prev.map(a => a.id === editing.id ? { ...a, ...payload } : a))
+      try {
+        const updated = await saveArticle('update', payload, editing.id)
+        setArticles(prev => prev.map(a => a.id === editing.id ? updated : a))
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Unable to save article.')
+        setSaving(false)
+        return
+      }
     } else {
       const tempId = crypto.randomUUID()
       if (pendingPhoto) {
@@ -231,9 +260,14 @@ export default function NewsAdminClient({ initialArticles }: { initialArticles: 
         is_published: form.is_published,
         updated_at: new Date().toISOString(),
       }
-      const { data, error: err } = await supabase.from('news_articles').insert(payload).select().single()
-      if (err) { setError(err.message); setSaving(false); return }
-      setArticles(prev => [data, ...prev])
+      try {
+        const created = await saveArticle('insert', payload)
+        setArticles(prev => [created, ...prev])
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Unable to save article.')
+        setSaving(false)
+        return
+      }
     }
 
     setSaving(false)
@@ -242,18 +276,21 @@ export default function NewsAdminClient({ initialArticles }: { initialArticles: 
 
   async function handleDelete(id: string) {
     if (!confirm('Delete this article? This cannot be undone.')) return
-    const { error: err } = await supabase.from('news_articles').delete().eq('id', id)
-    if (err) { alert(err.message); return }
-    setArticles(prev => prev.filter(a => a.id !== id))
+    try {
+      await deleteArticle(id)
+      setArticles(prev => prev.filter(a => a.id !== id))
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Unable to delete article.')
+    }
   }
 
   async function togglePublish(a: NewsArticle) {
-    const { error: err } = await supabase
-      .from('news_articles')
-      .update({ is_published: !a.is_published, updated_at: new Date().toISOString() })
-      .eq('id', a.id)
-    if (err) { alert(err.message); return }
-    setArticles(prev => prev.map(art => art.id === a.id ? { ...art, is_published: !art.is_published } : art))
+    try {
+      const updated = await saveArticle('update', { is_published: !a.is_published, updated_at: new Date().toISOString() }, a.id)
+      setArticles(prev => prev.map(art => art.id === a.id ? updated : art))
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Unable to update article.')
+    }
   }
 
   return (

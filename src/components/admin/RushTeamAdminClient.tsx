@@ -2,7 +2,6 @@
 
 import { useState, useRef } from 'react'
 import { Reorder, useDragControls } from 'framer-motion'
-import { createClient } from '@/lib/supabase/client'
 import ImageCropModal from './ImageCropModal'
 
 interface RushMember {
@@ -89,7 +88,37 @@ export default function RushTeamAdminClient({ initialMembers }: { initialMembers
   const [error, setError] = useState<string | null>(null)
   const formPhotoRef = useRef<HTMLInputElement>(null)
   const rowPhotoRef = useRef<HTMLInputElement>(null)
-  const supabase = createClient()
+
+  async function saveRushMember(action: 'insert' | 'update', values: Partial<RushMember>, id?: string) {
+    const res = await fetch('/api/admin/table-row', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ table: 'rush_team', action, id, values }),
+    })
+    const body = await res.json().catch(() => ({}))
+    if (!res.ok) throw new Error(body.error ?? 'Unable to save rush team member.')
+    return body.row as RushMember
+  }
+
+  async function deleteRushMember(id: string) {
+    const res = await fetch('/api/admin/table-row', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ table: 'rush_team', action: 'delete', id }),
+    })
+    const body = await res.json().catch(() => ({}))
+    if (!res.ok) throw new Error(body.error ?? 'Unable to delete rush team member.')
+  }
+
+  async function saveRushTeamOrder(rows: { id: string; sort_order: number }[]) {
+    const res = await fetch('/api/admin/table-row', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ table: 'rush_team', action: 'bulkOrder', rows }),
+    })
+    const body = await res.json().catch(() => ({}))
+    if (!res.ok) throw new Error(body.error ?? 'Unable to save order.')
+  }
 
   // ── Crop modal ────────────────────────────────────────────────────────────
   type PendingCrop = { kind: 'form'; file: File } | { kind: 'row'; memberId: string; file: File }
@@ -108,8 +137,12 @@ export default function RushTeamAdminClient({ initialMembers }: { initialMembers
       setUploadingFor(memberId)
       const url = await uploadPhoto(memberId, new File([blob], 'headshot.png', { type: blob.type }))
       if (!url) { setUploadingFor(null); return }
-      await supabase.from('rush_team').update({ image_url: url }).eq('id', memberId)
-      setMembers(prev => prev.map(m => m.id === memberId ? { ...m, image_url: url } : m))
+      try {
+        const updated = await saveRushMember('update', { image_url: url }, memberId)
+        setMembers(prev => prev.map(m => m.id === memberId ? updated : m))
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Unable to save photo.')
+      }
       setUploadingFor(null)
     }
   }
@@ -136,10 +169,13 @@ export default function RushTeamAdminClient({ initialMembers }: { initialMembers
   async function uploadPhoto(id: string, file: File): Promise<string | null> {
     const ext = file.name.split('.').pop()
     const path = `rush-team/${id}.${ext}`
-    const { error: uploadErr } = await supabase.storage.from('site-media').upload(path, file, { upsert: true })
-    if (uploadErr) { setError(uploadErr.message); return null }
-    const { data } = supabase.storage.from('site-media').getPublicUrl(path)
-    return data.publicUrl
+    const formData = new FormData()
+    formData.append('path', path)
+    formData.append('file', file)
+    const res = await fetch('/api/admin/upload-media', { method: 'POST', body: formData })
+    const body = await res.json().catch(() => ({}))
+    if (!res.ok) { setError(body.error ?? 'Unable to upload photo.'); return null }
+    return body.publicUrl
   }
 
   async function handleSave() {
@@ -152,9 +188,14 @@ export default function RushTeamAdminClient({ initialMembers }: { initialMembers
         imageUrl = url
       }
       const payload = { ...form, image_url: imageUrl }
-      const { error: err } = await supabase.from('rush_team').update(payload).eq('id', editing.id)
-      if (err) { setError(err.message); setSaving(false); return }
-      setMembers(prev => prev.map(m => m.id === editing.id ? { ...m, ...payload } : m))
+      try {
+        const updated = await saveRushMember('update', payload, editing.id)
+        setMembers(prev => prev.map(m => m.id === editing.id ? updated : m))
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Unable to save member.')
+        setSaving(false)
+        return
+      }
     } else {
       const tempId = crypto.randomUUID()
       let imageUrl: string | null = null
@@ -162,35 +203,51 @@ export default function RushTeamAdminClient({ initialMembers }: { initialMembers
         imageUrl = await uploadPhoto(tempId, pendingPhoto)
         if (!imageUrl) { setSaving(false); return }
       }
-      const { data, error: err } = await supabase.from('rush_team').insert({ ...form, image_url: imageUrl }).select().single()
-      if (err) { setError(err.message); setSaving(false); return }
-      setMembers(prev => [...prev, data])
+      try {
+        const created = await saveRushMember('insert', { ...form, image_url: imageUrl })
+        setMembers(prev => [...prev, created])
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Unable to save member.')
+        setSaving(false)
+        return
+      }
     }
     setSaving(false); closeForm()
   }
 
   async function handleSaveOrder() {
     setSavingOrder(true)
-    await Promise.all(
-      members.map((m, i) => supabase.from('rush_team').update({ sort_order: i }).eq('id', m.id))
-    )
-    setSavingOrder(false)
-    setSavedOrder(true)
-    setTimeout(() => setSavedOrder(false), 2000)
+    try {
+      await saveRushTeamOrder(members.map((m, i) => ({ id: m.id, sort_order: i })))
+      setSavedOrder(true)
+      setTimeout(() => setSavedOrder(false), 2000)
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Unable to save order.')
+    } finally {
+      setSavingOrder(false)
+    }
   }
 
   async function handleDelete(id: string) {
     if (!confirm('Remove this member?')) return
-    await supabase.from('rush_team').delete().eq('id', id)
-    setMembers(prev => prev.filter(m => m.id !== id))
+    try {
+      await deleteRushMember(id)
+      setMembers(prev => prev.filter(m => m.id !== id))
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Unable to delete member.')
+    }
   }
 
   async function handleRowPhotoUpload(memberId: string, file: File) {
     setUploadingFor(memberId)
     const url = await uploadPhoto(memberId, file)
     if (!url) { setUploadingFor(null); return }
-    await supabase.from('rush_team').update({ image_url: url }).eq('id', memberId)
-    setMembers(prev => prev.map(m => m.id === memberId ? { ...m, image_url: url } : m))
+    try {
+      const updated = await saveRushMember('update', { image_url: url }, memberId)
+      setMembers(prev => prev.map(m => m.id === memberId ? updated : m))
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to save photo.')
+    }
     setUploadingFor(null)
   }
 

@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useRef } from 'react'
-import { createClient } from '@/lib/supabase/client'
 import ImageCropModal from './ImageCropModal'
 
 interface MediaSlot {
@@ -30,21 +29,30 @@ export default function MediaAdminClient({ sections }: { sections: ImageSection[
   const [pendingCrop, setPendingCrop] = useState<{ file: File; slot: MediaSlot } | null>(null)
 
   const inputRefs = useRef<Record<string, HTMLInputElement | null>>({})
-  const supabase = createClient()
+
+  async function uploadMedia(path: string, file: File) {
+    const formData = new FormData()
+    formData.append('path', path)
+    formData.append('file', file)
+    const res = await fetch('/api/admin/upload-media', { method: 'POST', body: formData })
+    const body = await res.json().catch(() => ({}))
+    if (!res.ok) throw new Error(body.error ?? 'Unable to upload media.')
+    return body.publicUrl as string
+  }
 
   async function handleUpload(slot: MediaSlot, file: File) {
     setUploading(slot.id)
     const ext = file.name.split('.').pop()
     const path = `${slot.id}.${ext}`
 
-    const { error: uploadError } = await supabase.storage
-      .from('site-media')
-      .upload(path, file, { upsert: true })
-
-    if (uploadError) { alert(uploadError.message); setUploading(null); return }
-
-    const { data } = supabase.storage.from('site-media').getPublicUrl(path)
-    const publicUrl = data.publicUrl
+    let publicUrl = ''
+    try {
+      publicUrl = await uploadMedia(path, file)
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Unable to upload media.')
+      setUploading(null)
+      return
+    }
 
     const res = await fetch('/api/admin/content-block', {
       method: 'PUT',

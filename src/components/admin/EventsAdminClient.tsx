@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import { createClient } from '@/lib/supabase/client'
 
 interface RushEvent {
   id: string
@@ -22,7 +21,27 @@ export default function EventsAdminClient({ initialEvents }: { initialEvents: Ru
   const [form, setForm] = useState(EMPTY_EVENT)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const supabase = createClient()
+
+  async function saveEvent(action: 'insert' | 'update', values: Partial<RushEvent>, id?: string) {
+    const res = await fetch('/api/admin/table-row', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ table: 'rush_events', action, id, values }),
+    })
+    const body = await res.json().catch(() => ({}))
+    if (!res.ok) throw new Error(body.error ?? 'Unable to save event.')
+    return body.row as RushEvent
+  }
+
+  async function deleteEvent(id: string) {
+    const res = await fetch('/api/admin/table-row', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ table: 'rush_events', action: 'delete', id }),
+    })
+    const body = await res.json().catch(() => ({}))
+    if (!res.ok) throw new Error(body.error ?? 'Unable to delete event.')
+  }
 
   function toLocalInput(utcStr: string | null): string {
     if (!utcStr) return ''
@@ -69,29 +88,39 @@ export default function EventsAdminClient({ initialEvents }: { initialEvents: Ru
       location: form.location || null,
       is_published: form.is_published,
     }
-    if (editing) {
-      const { error: err } = await supabase.from('rush_events').update(payload).eq('id', editing.id)
-      if (err) { setError(err.message); setSaving(false); return }
-      setEvents(prev => prev.map(e => e.id === editing.id ? { ...e, ...payload } : e))
-    } else {
-      const { data, error: err } = await supabase.from('rush_events').insert(payload).select().single()
-      if (err) { setError(err.message); setSaving(false); return }
-      setEvents(prev => [...prev, data])
+    try {
+      if (editing) {
+        const updated = await saveEvent('update', payload, editing.id)
+        setEvents(prev => prev.map(e => e.id === editing.id ? updated : e))
+      } else {
+        const created = await saveEvent('insert', payload)
+        setEvents(prev => [...prev, created])
+      }
+      closeForm()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to save event.')
+    } finally {
+      setSaving(false)
     }
-    setSaving(false); closeForm()
   }
 
   async function handleDelete(id: string) {
     if (!confirm('Delete this event?')) return
-    const { error: err } = await supabase.from('rush_events').delete().eq('id', id)
-    if (err) { alert(err.message); return }
-    setEvents(prev => prev.filter(e => e.id !== id))
+    try {
+      await deleteEvent(id)
+      setEvents(prev => prev.filter(e => e.id !== id))
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Unable to delete event.')
+    }
   }
 
   async function togglePublish(e: RushEvent) {
-    const { error: err } = await supabase.from('rush_events').update({ is_published: !e.is_published }).eq('id', e.id)
-    if (err) { alert(err.message); return }
-    setEvents(prev => prev.map(ev => ev.id === e.id ? { ...ev, is_published: !ev.is_published } : ev))
+    try {
+      const updated = await saveEvent('update', { is_published: !e.is_published }, e.id)
+      setEvents(prev => prev.map(ev => ev.id === e.id ? updated : ev))
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Unable to update event.')
+    }
   }
 
   return (

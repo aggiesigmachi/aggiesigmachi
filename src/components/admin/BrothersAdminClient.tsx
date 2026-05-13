@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import { createClient } from '@/lib/supabase/client'
 
 interface Brother {
   id: string
@@ -24,7 +23,27 @@ export default function BrothersAdminClient({ initialBrothers }: { initialBrothe
   const [form, setForm] = useState(EMPTY_BROTHER)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const supabase = createClient()
+
+  async function saveBrother(action: 'insert' | 'update', values: Partial<Brother>, id?: string) {
+    const res = await fetch('/api/admin/table-row', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ table: 'brothers', action, id, values }),
+    })
+    const body = await res.json().catch(() => ({}))
+    if (!res.ok) throw new Error(body.error ?? 'Unable to save brother.')
+    return body.row as Brother
+  }
+
+  async function deleteBrother(id: string) {
+    const res = await fetch('/api/admin/table-row', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ table: 'brothers', action: 'delete', id }),
+    })
+    const body = await res.json().catch(() => ({}))
+    if (!res.ok) throw new Error(body.error ?? 'Unable to delete brother.')
+  }
 
   function openAdd() {
     setForm({ ...EMPTY_BROTHER })
@@ -51,24 +70,30 @@ export default function BrothersAdminClient({ initialBrothers }: { initialBrothe
     setError(null)
     const payload = { ...form, role: form.role || null, image_path: form.image_path || null }
 
-    if (editing) {
-      const { error: err } = await supabase.from('brothers').update(payload).eq('id', editing.id)
-      if (err) { setError(err.message); setSaving(false); return }
-      setBrothers(prev => prev.map(b => b.id === editing.id ? { ...b, ...payload } : b))
-    } else {
-      const { data, error: err } = await supabase.from('brothers').insert(payload).select().single()
-      if (err) { setError(err.message); setSaving(false); return }
-      setBrothers(prev => [...prev, data])
+    try {
+      if (editing) {
+        const updated = await saveBrother('update', payload, editing.id)
+        setBrothers(prev => prev.map(b => b.id === editing.id ? updated : b))
+      } else {
+        const created = await saveBrother('insert', payload)
+        setBrothers(prev => [...prev, created])
+      }
+      closeForm()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to save brother.')
+    } finally {
+      setSaving(false)
     }
-    setSaving(false)
-    closeForm()
   }
 
   async function handleDelete(id: string) {
     if (!confirm('Remove this brother from the roster?')) return
-    const { error: err } = await supabase.from('brothers').delete().eq('id', id)
-    if (err) { alert(err.message); return }
-    setBrothers(prev => prev.filter(b => b.id !== id))
+    try {
+      await deleteBrother(id)
+      setBrothers(prev => prev.filter(b => b.id !== id))
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Unable to delete brother.')
+    }
   }
 
   return (

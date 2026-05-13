@@ -2,7 +2,6 @@
 
 import { useState, useRef } from 'react'
 import { Reorder, useDragControls } from 'framer-motion'
-import { createClient } from '@/lib/supabase/client'
 import ImageCropModal from './ImageCropModal'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -212,7 +211,6 @@ export default function ContentAdminClient({
   defaultLegacyStats: LegacyStat[]
   defaultPillars: Pillar[]
 }) {
-  const supabase = createClient()
   const [activeTab, setActiveTab] = useState<Tab>('Home')
   const [content, setContent] = useState<Record<string, string>>(initialContent)
   const [saving, setSaving] = useState<string | null>(null)
@@ -254,9 +252,14 @@ export default function ContentAdminClient({
   const [pendingCrop, setPendingCrop] = useState<PendingUpload | null>(null)
 
   async function uploadBlob(path: string, blob: Blob): Promise<string | null> {
-    const { error } = await supabase.storage.from('site-media').upload(path, blob, { upsert: true, contentType: blob.type })
-    if (error) { alert(error.message); return null }
-    return supabase.storage.from('site-media').getPublicUrl(path).data.publicUrl
+    const file = new File([blob], path.split('/').pop() ?? 'upload.png', { type: blob.type })
+    const formData = new FormData()
+    formData.append('path', path)
+    formData.append('file', file)
+    const res = await fetch('/api/admin/upload-media', { method: 'POST', body: formData })
+    const body = await res.json().catch(() => ({}))
+    if (!res.ok) { alert(body.error ?? 'Unable to upload media.'); return null }
+    return body.publicUrl
   }
 
   // Called when the user clicks a file input — show crop modal instead of uploading immediately
