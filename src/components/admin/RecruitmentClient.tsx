@@ -50,19 +50,19 @@ function SubmissionCard({
   }
 
   return (
-    <div className="bg-white border border-gray-200 rounded-xl px-5 py-4 flex flex-col gap-2">
+    <div className="bg-white border border-gray-200 rounded-xl px-4 py-4 sm:px-5 flex flex-col gap-2 min-w-0">
       {/* Top row — name + date */}
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex items-start justify-between gap-3">
         <div className="flex flex-col gap-0.5 min-w-0">
           <span className="font-medium text-gray-800">{s.first_name} {s.last_name}</span>
-          <span className="text-xs text-gray-500">{s.email}</span>
+          <span className="break-words text-xs text-gray-500">{s.email}</span>
         </div>
         <span className="text-xs text-gray-400 shrink-0">{new Date(s.submitted_at).toLocaleDateString()}</span>
       </div>
 
       {/* Phone + Instagram + Address */}
       <div className="flex gap-4 text-xs text-gray-500 flex-wrap">
-        <span>{s.phone}</span>
+        <span className="break-words">{s.phone}</span>
         {s.instagram && (
           <a
             href={`https://instagram.com/${s.instagram}`}
@@ -73,7 +73,7 @@ function SubmissionCard({
             @{s.instagram}
           </a>
         )}
-        {s.address && <span className="text-gray-400">{s.address}</span>}
+        {s.address && <span className="break-words text-gray-400">{s.address}</span>}
       </div>
 
       {/* Bid date display for bidded */}
@@ -109,7 +109,7 @@ function SubmissionCard({
 
       {/* Bid date picker for going_to_bid */}
       {s.category === 'going_to_bid' && (
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <label className="text-xs text-gray-500 shrink-0">Bid date:</label>
           <input
             type="date"
@@ -378,19 +378,19 @@ export default function RecruitmentClient({ initialSubmissions }: { initialSubmi
           placeholder="Search by name, email, or Instagram…"
           value={search}
           onChange={e => setSearch(e.target.value)}
-          className="border border-gray-200 rounded-lg px-4 py-2 text-sm text-gray-800 outline-none focus:ring-2 focus:ring-[#570000]/20 focus:border-[#570000] w-72"
+          className="w-full min-w-0 border border-gray-200 rounded-lg px-4 py-2 text-sm text-gray-800 outline-none focus:ring-2 focus:ring-[#570000]/20 focus:border-[#570000] sm:w-72"
         />
-        <div className="flex gap-2">
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
           <button
             onClick={downloadCSV}
-            className="text-sm border border-gray-200 text-gray-600 px-4 py-2 rounded-lg hover:bg-gray-50 transition"
+            className="min-h-11 flex-1 text-sm border border-gray-200 text-gray-600 px-4 py-2 rounded-lg hover:bg-gray-50 transition sm:flex-none"
           >
             ↓ Export CSV
           </button>
           <button
             onClick={clearAllSubmissions}
             disabled={clearing || submissions.length === 0}
-            className="text-sm border border-red-200 text-red-600 px-4 py-2 rounded-lg hover:bg-red-50 disabled:opacity-40 disabled:cursor-not-allowed transition"
+            className="min-h-11 flex-1 text-sm border border-red-200 text-red-600 px-4 py-2 rounded-lg hover:bg-red-50 disabled:opacity-40 disabled:cursor-not-allowed transition sm:flex-none"
           >
             {clearing ? 'Clearing…' : 'Year-End Reset'}
           </button>

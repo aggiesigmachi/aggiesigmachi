@@ -76,7 +76,7 @@ function SaveBtn({ id, saving, saved, onSave }: { id: string; saving: string | n
     <button
       onClick={() => onSave(id)}
       disabled={saving === id}
-      className="text-sm bg-[#570000] text-white px-4 py-1.5 rounded-lg hover:bg-[#6e0000] disabled:opacity-50 transition"
+      className="min-h-11 text-sm bg-[#570000] text-white px-4 py-1.5 rounded-lg hover:bg-[#6e0000] disabled:opacity-50 transition"
     >
       {saving === id ? 'Saving…' : saved === id ? '✓ Saved' : 'Save'}
     </button>
@@ -88,7 +88,7 @@ function JsonSaveBtn({ label, saving, saved, onSave }: { label?: string; saving:
     <button
       onClick={onSave}
       disabled={saving}
-      className="text-sm bg-[#570000] text-white px-4 py-1.5 rounded-lg hover:bg-[#6e0000] disabled:opacity-50 transition"
+      className="min-h-11 text-sm bg-[#570000] text-white px-4 py-1.5 rounded-lg hover:bg-[#6e0000] disabled:opacity-50 transition"
     >
       {saving ? 'Saving…' : saved ? '✓ Saved' : (label ?? 'Save All')}
     </button>
@@ -1035,13 +1035,14 @@ export default function ContentAdminClient({
   return (
     <div className="flex flex-col gap-6">
       {/* Tab bar */}
-      <div className="flex flex-wrap gap-1 bg-gray-100 rounded-xl p-1">
+      <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+        <div className="flex w-max min-w-full gap-1 rounded-xl bg-gray-100 p-1">
         {TABS.map(tab => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
             className={[
-              'px-3 py-1.5 rounded-lg text-sm font-medium transition-colors',
+              'min-h-11 whitespace-nowrap px-3 py-1.5 rounded-lg text-sm font-medium transition-colors',
               activeTab === tab
                 ? 'bg-white text-[#570000] shadow-sm'
                 : 'text-gray-500 hover:text-gray-700',
@@ -1050,6 +1051,7 @@ export default function ContentAdminClient({
             {tab}
           </button>
         ))}
+        </div>
       </div>
 
       {/* Tab content */}

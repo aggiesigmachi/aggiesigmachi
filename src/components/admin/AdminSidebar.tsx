@@ -28,6 +28,7 @@ export default function AdminSidebar({ role, userEmail }: { role: string; userEm
   const pathname = usePathname()
   const router = useRouter()
   const [signingOut, setSigningOut] = useState(false)
+  const [open, setOpen] = useState(false)
 
   const visibleItems = NAV_ITEMS.filter(item => item.roles.includes(role))
 
@@ -38,8 +39,8 @@ export default function AdminSidebar({ role, userEmail }: { role: string; userEm
     router.push('/login')
   }
 
-  return (
-    <aside className="w-56 shrink-0 bg-[#570000] h-screen sticky top-0 flex flex-col py-6 px-4 gap-6 overflow-y-auto">
+  const sidebarContent = (
+    <>
       <div className="flex flex-col items-center gap-2 pb-4 border-b border-white/10">
         <div className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white text-xs font-bold">
           ΣΧ
@@ -54,6 +55,7 @@ export default function AdminSidebar({ role, userEmail }: { role: string; userEm
             <Link
               key={item.href}
               href={item.href}
+              onClick={() => setOpen(false)}
               className={[
                 'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors',
                 active
@@ -85,6 +87,55 @@ export default function AdminSidebar({ role, userEmail }: { role: string; userEm
           {signingOut ? 'Signing out…' : 'Sign out'}
         </button>
       </div>
+    </>
+  )
+
+  return (
+    <>
+      <header className="sticky top-0 z-40 flex min-h-16 items-center justify-between border-b border-gray-200 bg-white/95 px-4 backdrop-blur md:hidden">
+        <div className="min-w-0">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#570000]/60">Chapter Portal</p>
+          <p className="truncate text-sm font-semibold text-[#570000]">{ROLE_LABELS[role] ?? role}</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label="Open admin menu"
+          aria-expanded={open}
+          className="flex h-11 w-11 items-center justify-center rounded-lg border border-gray-200 bg-white text-xl leading-none text-[#570000] shadow-sm"
+        >
+          ☰
+        </button>
+      </header>
+
+      {open && (
+        <button
+          type="button"
+          aria-label="Close admin menu"
+          className="fixed inset-0 z-40 bg-black/40 md:hidden"
+          onClick={() => setOpen(false)}
+        />
+      )}
+
+      <aside
+        className={[
+          'fixed inset-y-0 left-0 z-50 flex w-[min(18rem,84vw)] flex-col gap-6 overflow-y-auto bg-[#570000] px-4 py-6 shadow-2xl transition-transform duration-200 md:sticky md:top-0 md:z-auto md:h-screen md:w-56 md:shrink-0 md:translate-x-0 md:shadow-none',
+          open ? 'translate-x-0' : '-translate-x-full',
+        ].join(' ')}
+      >
+        <div className="flex items-center justify-between md:hidden">
+          <span className="text-xs font-semibold uppercase tracking-[0.18em] text-white/60">Menu</span>
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+            aria-label="Close admin menu"
+            className="flex h-11 w-11 items-center justify-center rounded-lg bg-white/10 text-xl leading-none text-white"
+          >
+            ×
+          </button>
+        </div>
+        {sidebarContent}
     </aside>
+    </>
   )
 }

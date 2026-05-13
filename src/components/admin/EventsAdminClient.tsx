@@ -97,7 +97,7 @@ export default function EventsAdminClient({ initialEvents }: { initialEvents: Ru
   return (
     <div className="flex flex-col gap-4">
       <div className="flex justify-end">
-        <button onClick={openAdd} className="bg-[#570000] text-white text-sm px-4 py-2 rounded-lg hover:bg-[#6e0000] transition">
+        <button onClick={openAdd} className="min-h-11 bg-[#570000] text-white text-sm px-4 py-2 rounded-lg hover:bg-[#6e0000] transition">
           + Add Event
         </button>
       </div>
@@ -138,10 +138,10 @@ export default function EventsAdminClient({ initialEvents }: { initialEvents: Ru
             </label>
           </div>
           {error && <p className="text-red-600 text-sm">{error}</p>}
-          <div className="flex gap-3 justify-end">
-            <button onClick={closeForm} className="text-sm text-gray-500 hover:text-gray-700 px-4 py-2">Cancel</button>
+          <div className="flex flex-wrap gap-3 justify-end">
+            <button onClick={closeForm} className="min-h-11 text-sm text-gray-500 hover:text-gray-700 px-4 py-2">Cancel</button>
             <button onClick={handleSave} disabled={saving || !form.title}
-              className="bg-[#570000] text-white text-sm px-5 py-2 rounded-lg hover:bg-[#6e0000] disabled:opacity-50 transition">
+              className="min-h-11 bg-[#570000] text-white text-sm px-5 py-2 rounded-lg hover:bg-[#6e0000] disabled:opacity-50 transition">
               {saving ? 'Saving…' : 'Save'}
             </button>
           </div>
@@ -150,9 +150,9 @@ export default function EventsAdminClient({ initialEvents }: { initialEvents: Ru
 
       <div className="flex flex-col gap-3">
         {events.map(e => (
-          <div key={e.id} className="bg-white border border-gray-200 rounded-xl px-5 py-4 flex items-start justify-between gap-4">
-            <div className="flex flex-col gap-1">
-              <div className="flex items-center gap-2">
+          <div key={e.id} className="bg-white border border-gray-200 rounded-xl px-4 py-4 sm:px-5 flex flex-col items-stretch gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex min-w-0 flex-col gap-1">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="font-medium text-gray-800">{e.title}</span>
                 <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${e.is_published ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`}>
                   {e.is_published ? 'Published' : 'Draft'}
@@ -167,7 +167,7 @@ export default function EventsAdminClient({ initialEvents }: { initialEvents: Ru
               {e.location && <p className="text-xs text-gray-400">{e.location}</p>}
               {e.description && <p className="text-sm text-gray-600 mt-1">{e.description}</p>}
             </div>
-            <div className="flex gap-3 shrink-0">
+            <div className="flex flex-wrap gap-3 shrink-0">
               <button onClick={() => togglePublish(e)} className="text-xs text-gray-500 hover:text-[#570000]">
                 {e.is_published ? 'Unpublish' : 'Publish'}
               </button>

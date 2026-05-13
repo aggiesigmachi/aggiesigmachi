@@ -26,7 +26,7 @@ function CampusStatRow({ stat, i, onUpdateValue, onUpdateLabel, onRemove }: {
 }) {
   const controls = useDragControls()
   return (
-    <Reorder.Item value={stat} dragListener={false} dragControls={controls} className="flex items-center gap-2">
+    <Reorder.Item value={stat} dragListener={false} dragControls={controls} className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
       <div
         onPointerDown={e => controls.start(e)}
         className="cursor-grab active:cursor-grabbing text-gray-300 hover:text-gray-500 transition-colors select-none px-1 touch-none text-base"
@@ -39,14 +39,14 @@ function CampusStatRow({ stat, i, onUpdateValue, onUpdateLabel, onRemove }: {
         min={0}
         value={stat.value}
         onChange={e => onUpdateValue(i, Number(e.target.value))}
-        className="border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-800 outline-none focus:ring-2 focus:ring-[#570000]/20 focus:border-[#570000] w-20 shrink-0"
+        className="min-h-11 border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-800 outline-none focus:ring-2 focus:ring-[#570000]/20 focus:border-[#570000] w-20 shrink-0"
         placeholder="0"
       />
       <input
         type="text"
         value={stat.label}
         onChange={e => onUpdateLabel(i, e.target.value)}
-        className="border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-800 outline-none focus:ring-2 focus:ring-[#570000]/20 focus:border-[#570000] flex-1"
+        className="min-h-11 min-w-0 border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-800 outline-none focus:ring-2 focus:ring-[#570000]/20 focus:border-[#570000] flex-1"
         placeholder="Organization name"
       />
       <button
@@ -155,14 +155,14 @@ export default function StatsAdminClient({
 
       {/* Campus Involvement */}
       <div className="flex flex-col gap-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-sm font-semibold text-gray-700 uppercase tracking-wider">Campus Involvement</h2>
-          <button onClick={addCampusRow} className="text-xs text-[#570000] font-semibold hover:underline">
+          <button onClick={addCampusRow} className="min-h-11 text-xs text-[#570000] font-semibold hover:underline">
             + Add Organization
           </button>
         </div>
 
-        <div className="bg-white border border-gray-200 rounded-xl p-5 flex flex-col gap-3">
+        <div className="bg-white border border-gray-200 rounded-xl p-4 sm:p-5 flex flex-col gap-3">
           {campusStats.length === 0 && (
             <p className="text-sm text-gray-400 text-center py-4">No organizations yet. Add one above.</p>
           )}

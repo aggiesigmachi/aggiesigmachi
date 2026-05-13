@@ -4,16 +4,8 @@ import './globals.css'
 import LoadingScreen from '@/components/LoadingScreen'
 import NavbarWrapper from '@/components/NavbarWrapper'
 import { getSiteOrigin } from '@/lib/security/request'
+import { createServiceClient } from '@/lib/supabase/server'
 
-/*
-  Font strategy (DESIGN.md):
-  - Noto Serif: headlines, editorial authority, tight tracking at bold weights
-  - Inter: body copy, UI labels, functional text
-
-  next/font self-hosts at build time — no external Google Fonts request at runtime.
-  `variable` injects a CSS custom property on <html> that Tailwind's @theme references:
-    --font-serif: var(--font-noto-serif) → .font-serif utility class
-*/
 const inter = Inter({
   subsets: ['latin'],
   variable: '--font-inter',
@@ -28,39 +20,58 @@ const notoSerif = Noto_Serif({
   display: 'swap',
 })
 
-// Explicit viewport prevents iOS Safari from rendering at a desktop viewport width
-// and then scaling down, which causes tiny text and ignores breakpoints entirely.
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
 }
 
-export const metadata: Metadata = {
-  metadataBase: new URL(getSiteOrigin()),
-  title: 'Sigma Chi — Texas A&M | Brotherhood Without Compromise',
-  description:
-    'Sigma Chi Fraternity at Texas A&M University. Building men of character, scholarship, and leadership since 1855.',
-  openGraph: {
-    title: 'Sigma Chi — Texas A&M',
-    description: 'Brotherhood Without Compromise.',
-    images: ['/images/hero.jpg'],
-  },
+async function getBranding() {
+  try {
+    const supabase = createServiceClient()
+    const { data } = await supabase
+      .from('content_blocks')
+      .select('id, value')
+      .in('id', ['site_logo_url', 'site_favicon_url'])
+    const map: Record<string, string> = {}
+    for (const b of data ?? []) map[b.id] = typeof b.value === 'string' ? b.value : ''
+    return map
+  } catch {
+    return {}
+  }
 }
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export async function generateMetadata(): Promise<Metadata> {
+  const branding = await getBranding()
+  const faviconUrl = branding['site_favicon_url'] || '/favicon.svg'
+  const isSvg = faviconUrl.endsWith('.svg')
+
+  return {
+    metadataBase: new URL(getSiteOrigin()),
+    title: 'Sigma Chi — Texas A&M | Brotherhood Without Compromise',
+    description:
+      'Sigma Chi Fraternity at Texas A&M University. Building men of character, scholarship, and leadership since 1855.',
+    icons: {
+      icon: [{ url: faviconUrl, type: isSvg ? 'image/svg+xml' : 'image/png' }],
+      shortcut: [faviconUrl],
+      apple: [{ url: branding['site_logo_url'] || '/images/logo.png', type: 'image/png' }],
+    },
+    openGraph: {
+      title: 'Sigma Chi — Texas A&M',
+      description: 'Brotherhood Without Compromise.',
+      images: ['/images/hero.jpg'],
+    },
+  }
+}
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const branding = await getBranding()
+  const logoUrl = branding['site_logo_url'] || '/images/logo.png'
+
   return (
-    /*
-      Both font variables applied to <html> so every component can access them.
-      Body defaults:
-        font-inter   = Inter as the functional workhorse (DESIGN.md)
-        bg-cream     = #fff8f7 creamy off-white — the page's base surface (DESIGN.md)
-        text-ink     = #201a1a — high-readability dark neutral (DESIGN.md)
-        antialiased  = sub-pixel rendering for crisp type
-    */
     <html lang="en" className={`${inter.variable} ${notoSerif.variable}`}>
       <body className="font-inter bg-crimson text-ink antialiased">
         <LoadingScreen>
-          <NavbarWrapper />
+          <NavbarWrapper logoUrl={logoUrl} />
           {children}
         </LoadingScreen>
       </body>

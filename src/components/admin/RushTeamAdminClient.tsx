@@ -25,7 +25,7 @@ function RushTeamRow({ m, uploadingFor, rowPhotoRef, onEdit, onDelete, setPendin
 }) {
   const controls = useDragControls()
   return (
-    <Reorder.Item value={m} dragListener={false} dragControls={controls} className="flex items-center gap-4 px-5 py-3 hover:bg-gray-50 bg-white">
+    <Reorder.Item value={m} dragListener={false} dragControls={controls} className="flex flex-wrap items-center gap-4 px-4 py-3 hover:bg-gray-50 bg-white sm:px-5">
       {/* Drag handle */}
       <div
         onPointerDown={e => controls.start(e)}
@@ -49,7 +49,7 @@ function RushTeamRow({ m, uploadingFor, rowPhotoRef, onEdit, onDelete, setPendin
       </div>
 
       {/* Info */}
-      <div className="flex-1 min-w-0 grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-0.5 text-sm">
+      <div className="flex-1 min-w-[10rem] grid grid-cols-1 min-[360px]:grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-0.5 text-sm">
         <span className="font-medium text-gray-800 truncate">{m.name}</span>
         <span className="text-gray-500 truncate">{m.position}</span>
         <span className="text-gray-400 truncate hidden sm:block">{m.location}</span>
@@ -57,7 +57,7 @@ function RushTeamRow({ m, uploadingFor, rowPhotoRef, onEdit, onDelete, setPendin
       </div>
 
       {/* Actions */}
-      <div className="flex gap-3 shrink-0 items-center">
+      <div className="flex flex-wrap gap-3 shrink-0 items-center">
         <button
           onClick={() => { if (rowPhotoRef.current) { rowPhotoRef.current.dataset.memberId = m.id; rowPhotoRef.current.click() } }}
           className="text-xs text-gray-500 hover:text-[#570000]"

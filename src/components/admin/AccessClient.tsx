@@ -121,10 +121,10 @@ export default function AccessClient({
   function renderRow(entry: Entry) {
     const busy = removing === entry.email || updating === entry.email
     return (
-      <div key={entry.email} className="px-6 py-4 flex items-center gap-4 flex-wrap">
+      <div key={entry.email} className="px-4 py-4 sm:px-6 flex items-start gap-4 flex-wrap">
         <div className="flex flex-col gap-1 flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-sm font-medium text-gray-800 truncate">{entry.email}</span>
+            <span className="min-w-0 break-words text-sm font-medium text-gray-800">{entry.email}</span>
             {isOwner(entry) && (
               <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#570000] text-white shrink-0">Owner</span>
             )}
@@ -138,19 +138,19 @@ export default function AccessClient({
         </div>
 
         {!isOwner(entry) && (
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto sm:shrink-0">
             <select
               value={entry.role}
               disabled={busy}
               onChange={e => handleRoleChange(entry, e.target.value)}
-              className="border border-gray-200 rounded-lg px-2 py-1.5 text-xs outline-none focus:ring-2 focus:ring-[#570000]/20 focus:border-[#570000] bg-white disabled:opacity-50"
+              className="min-h-11 min-w-0 flex-1 border border-gray-200 rounded-lg px-2 py-1.5 text-xs outline-none focus:ring-2 focus:ring-[#570000]/20 focus:border-[#570000] bg-white disabled:opacity-50 sm:flex-none"
             >
               {ROLE_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
             </select>
             <button
               onClick={() => handleRemove(entry)}
               disabled={busy}
-              className="text-xs text-red-500 hover:text-red-700 transition disabled:opacity-50"
+              className="min-h-11 px-2 text-xs text-red-500 hover:text-red-700 transition disabled:opacity-50"
             >
               {removing === entry.email ? 'Removing…' : entry.pending ? 'Cancel' : 'Remove'}
             </button>
@@ -166,7 +166,7 @@ export default function AccessClient({
     <div className="flex flex-col gap-6">
 
       {/* Add user form */}
-      <div className="bg-white border border-gray-200 rounded-xl p-6 flex flex-col gap-4">
+      <div className="bg-white border border-gray-200 rounded-xl p-4 sm:p-6 flex flex-col gap-4">
         <h2 className="font-medium text-gray-800">Add User</h2>
         <form onSubmit={handleAdd} className="flex flex-col gap-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -199,7 +199,7 @@ export default function AccessClient({
             <button
               type="submit"
               disabled={adding || !addEmail}
-              className="bg-[#570000] text-white text-sm px-5 py-2 rounded-lg hover:bg-[#6e0000] disabled:opacity-50 transition"
+              className="min-h-11 bg-[#570000] text-white text-sm px-5 py-2 rounded-lg hover:bg-[#6e0000] disabled:opacity-50 transition"
             >
               {adding ? 'Adding…' : 'Add User'}
             </button>

@@ -379,14 +379,14 @@ export default function NewsAdminClient({ initialArticles }: { initialArticles: 
 
           {error && <p className="text-red-600 text-sm">{error}</p>}
 
-          <div className="flex gap-3 justify-end">
-            <button onClick={closeForm} className="text-sm text-gray-500 hover:text-gray-700 px-4 py-2">
+          <div className="flex flex-wrap gap-3 justify-end">
+            <button onClick={closeForm} className="min-h-11 text-sm text-gray-500 hover:text-gray-700 px-4 py-2">
               Cancel
             </button>
             <button
               onClick={handleSave}
               disabled={saving || !form.title || !form.slug}
-              className="bg-[#570000] text-white text-sm px-5 py-2 rounded-lg hover:bg-[#6e0000] disabled:opacity-50 transition"
+              className="min-h-11 bg-[#570000] text-white text-sm px-5 py-2 rounded-lg hover:bg-[#6e0000] disabled:opacity-50 transition"
             >
               {saving ? 'Saving…' : 'Save Article'}
             </button>
@@ -396,7 +396,7 @@ export default function NewsAdminClient({ initialArticles }: { initialArticles: 
 
       <div className="flex flex-col gap-3">
         {articles.map(a => (
-          <div key={a.id} className="bg-white border border-gray-200 rounded-xl px-5 py-4 flex items-start gap-4">
+          <div key={a.id} className="bg-white border border-gray-200 rounded-xl px-4 py-4 sm:px-5 flex flex-wrap items-start gap-4">
             {/* Thumbnail */}
             <div className="w-16 h-16 rounded-lg overflow-hidden bg-gray-100 shrink-0">
               {a.image_url
@@ -406,7 +406,7 @@ export default function NewsAdminClient({ initialArticles }: { initialArticles: 
             </div>
             <div className="flex flex-col gap-1 min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-medium text-gray-800 truncate">{a.title}</span>
+                <span className="min-w-0 break-words font-medium text-gray-800">{a.title}</span>
                 <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold shrink-0 ${a.is_published ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`}>
                   {a.is_published ? 'Published' : 'Draft'}
                 </span>
@@ -414,12 +414,12 @@ export default function NewsAdminClient({ initialArticles }: { initialArticles: 
               {a.published_date && (
                 <p className="text-xs text-gray-500">{formatDate(a.published_date)}</p>
               )}
-              <p className="text-xs text-gray-400 font-mono">/news/{a.slug}</p>
+              <p className="break-all text-xs text-gray-400 font-mono">/news/{a.slug}</p>
               {a.excerpt && (
                 <p className="text-sm text-gray-600 mt-1 line-clamp-1">{a.excerpt}</p>
               )}
             </div>
-            <div className="flex gap-3 shrink-0 items-start pt-0.5">
+            <div className="flex flex-wrap gap-3 shrink-0 items-start pt-0.5">
               <button onClick={() => togglePublish(a)} className="text-xs text-gray-500 hover:text-[#570000] transition-colors">
                 {a.is_published ? 'Unpublish' : 'Publish'}
               </button>

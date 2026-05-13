@@ -5,9 +5,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const { user, role } = await requireAdmin()
 
   return (
-    <div className="min-h-screen bg-gray-50 flex">
+    <div className="min-h-screen bg-gray-50 md:flex">
       <AdminSidebar role={role} userEmail={user.email ?? ''} />
-      <main className="flex-1 min-w-0 p-6 md:p-8">
+      <main className="w-full min-w-0 overflow-x-hidden px-4 py-5 sm:px-6 md:flex-1 md:p-8">
         {children}
       </main>
     </div>

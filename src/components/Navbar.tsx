@@ -41,7 +41,7 @@ const NAV_LINKS = [
   { label: 'News',           href: '/news',            sectionId: null              },
 ]
 
-export default function Navbar() {
+export default function Navbar({ logoUrl }: { logoUrl?: string }) {
   const pathname               = usePathname()
   const [scrolled,    setScrolled]    = useState(false)
   const [mobileOpen,  setMobileOpen]  = useState(false)
@@ -137,7 +137,7 @@ export default function Navbar() {
           className="flex items-center gap-3 shrink-0 cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-crimson rounded-sm"
         >
           <Image
-            src="/images/logo.png"
+            src={logoUrl || '/images/logo.png'}
             alt="Sigma Chi crest"
             width={48}
             height={48}
