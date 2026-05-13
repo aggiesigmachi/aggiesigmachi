@@ -23,7 +23,16 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: 'Invalid request.' }, { status: 400 })
   }
 
-  const { id, ...updates } = parsed.data
+  const { id, ...rawUpdates } = parsed.data
+  const updates = Object.fromEntries(
+    Object.entries(rawUpdates).filter(([, value]) => value !== undefined)
+  )
+
+  // Current production databases may not have the optional bid tracking columns yet.
+  // A plain category move must not fail because bid_date/bid_status are absent.
+  if (updates.bid_date === null) delete updates.bid_date
+  if (updates.bid_status === null) delete updates.bid_status
+
   const serviceClient = createServiceClient()
   const { data, error } = await serviceClient
     .from('pnm_submissions')
@@ -33,6 +42,7 @@ export async function PATCH(req: NextRequest) {
     .single()
 
   if (error) {
+    console.error('Unable to update PNM submission:', error.message)
     return NextResponse.json({ error: 'Unable to update submission.' }, { status: 500 })
   }
 

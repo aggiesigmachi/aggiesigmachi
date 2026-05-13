@@ -256,7 +256,11 @@ export default function RecruitmentClient({ initialSubmissions }: { initialSubmi
     })
     const body = await res.json().catch(() => ({}))
     if (!res.ok) throw new Error(body.error ?? 'Unable to update submission.')
-    return body.submission as Submission
+    return {
+      ...body.submission,
+      bid_date: body.submission?.bid_date ?? null,
+      bid_status: body.submission?.bid_status ?? null,
+    } as Submission
   }
 
   async function setCategory(id: string, category: Submission['category'], bidDate?: string | null) {
@@ -265,7 +269,9 @@ export default function RecruitmentClient({ initialSubmissions }: { initialSubmi
       s.id === id ? { ...s, category, bid_date: bidDate ?? null } : s
     ))
     try {
-      const updated = await updateSubmission(id, { category, bid_date: bidDate ?? null })
+      const updates: Partial<Pick<Submission, 'category' | 'bid_date'>> = { category }
+      if (bidDate) updates.bid_date = bidDate
+      const updated = await updateSubmission(id, updates)
       setSubmissions(prev => prev.map(s => s.id === id ? updated : s))
     } catch (error) {
       setSubmissions(previous)
