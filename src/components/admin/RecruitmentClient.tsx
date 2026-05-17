@@ -6,6 +6,7 @@ interface Submission {
   id: string
   first_name: string
   last_name: string
+  hometown_city: string | null
   phone: string
   email: string
   instagram: string | null
@@ -60,9 +61,10 @@ function SubmissionCard({
         <span className="text-xs text-gray-400 shrink-0">{new Date(s.submitted_at).toLocaleDateString()}</span>
       </div>
 
-      {/* Phone + Instagram + Address */}
+      {/* Phone + Instagram + hometown + address */}
       <div className="flex gap-4 text-xs text-gray-500 flex-wrap">
         <span className="break-words">{s.phone}</span>
+        {s.hometown_city && <span className="break-words text-gray-600">Hometown: {s.hometown_city}</span>}
         {s.instagram && (
           <a
             href={`https://instagram.com/${s.instagram}`}
@@ -240,6 +242,7 @@ export default function RecruitmentClient({ initialSubmissions }: { initialSubmi
     s.first_name.toLowerCase().includes(q) ||
     s.last_name.toLowerCase().includes(q) ||
     s.email.toLowerCase().includes(q) ||
+    (s.hometown_city ?? '').toLowerCase().includes(q) ||
     (s.instagram ?? '').toLowerCase().includes(q)
 
   const responses    = submissions.filter(s => s.category === null          && matches(s))
@@ -342,9 +345,9 @@ export default function RecruitmentClient({ initialSubmissions }: { initialSubmi
   }
 
   function downloadCSV() {
-    const headers = ['First Name', 'Last Name', 'Phone', 'Email', 'Instagram', 'Address', 'Submitted At', 'Category', 'Bid Date', 'Bid Status', 'Notes']
+    const headers = ['First Name', 'Last Name', 'Hometown City', 'Phone', 'Email', 'Instagram', 'Address', 'Submitted At', 'Category', 'Bid Date', 'Bid Status', 'Notes']
     const rows = submissions.map(s => [
-      s.first_name, s.last_name, s.phone, s.email,
+      s.first_name, s.last_name, s.hometown_city ?? '', s.phone, s.email,
       s.instagram ?? '', s.address ?? '',
       new Date(s.submitted_at).toLocaleString(),
       s.category ?? 'uncategorized',
@@ -381,7 +384,7 @@ export default function RecruitmentClient({ initialSubmissions }: { initialSubmi
       <div className="flex gap-3 items-center justify-between flex-wrap">
         <input
           type="search"
-          placeholder="Search by name, email, or Instagram…"
+          placeholder="Search by name, hometown, email, or Instagram…"
           value={search}
           onChange={e => setSearch(e.target.value)}
           className="w-full min-w-0 border border-gray-200 rounded-lg px-4 py-2 text-sm text-gray-800 outline-none focus:ring-2 focus:ring-[#570000]/20 focus:border-[#570000] sm:w-72"

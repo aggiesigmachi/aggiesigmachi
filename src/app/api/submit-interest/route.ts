@@ -9,6 +9,7 @@ import { isTrustedOrigin } from '@/lib/security/request'
 const nameRegex = /^[A-Za-z][A-Za-z .'’-]{0,59}$/
 const phoneRegex = /^[+()\-\s.\d]{7,24}$/
 const instagramRegex = /^[A-Za-z0-9._]{1,30}$/
+const hometownCityRegex = /^[A-Za-z][A-Za-z .,'-]{1,79}$/
 const addressRegex = /^[A-Za-z0-9 .,'#\-\/]{0,120}$/
 
 const cleanedString = (max: number) => z
@@ -19,17 +20,18 @@ const cleanedString = (max: number) => z
 const schema = z.object({
   firstName: cleanedString(60).pipe(z.string().min(1).regex(nameRegex)),
   lastName: cleanedString(60).pipe(z.string().min(1).regex(nameRegex)),
+  hometownCity: cleanedString(80).pipe(z.string().min(2).regex(hometownCityRegex)),
   phone: cleanedString(24).pipe(z.string().regex(phoneRegex)),
   email: cleanedString(254).pipe(z.string().email().max(254).transform(v => v.toLowerCase())),
   instagram: cleanedString(30).optional().or(z.literal('')),
   address: cleanedString(120).optional().or(z.literal('')),
   website: z.string().max(0).optional().or(z.literal('')),
 }).superRefine((value, ctx) => {
-  const values = [value.firstName, value.lastName, value.phone, value.email, value.instagram ?? '', value.address ?? '']
+  const values = [value.firstName, value.lastName, value.hometownCity, value.phone, value.email, value.instagram ?? '', value.address ?? '']
   if (values.some(hasScriptLikeInput)) {
     ctx.addIssue({ code: 'custom', message: 'Invalid submission.' })
   }
-  if ([value.firstName, value.lastName, value.phone, value.instagram ?? ''].some(hasUrl)) {
+  if ([value.firstName, value.lastName, value.hometownCity, value.phone, value.instagram ?? ''].some(hasUrl)) {
     ctx.addIssue({ code: 'custom', message: 'Invalid submission.' })
   }
   if (value.instagram && !instagramRegex.test(value.instagram.replace(/^@/, ''))) {
@@ -55,7 +57,7 @@ async function appendToSheet(row: string[]) {
   const sheets = google.sheets({ version: 'v4', auth })
   await sheets.spreadsheets.values.append({
     spreadsheetId: process.env.GOOGLE_SHEETS_SPREADSHEET_ID!,
-    range: 'Sheet1!A:G',
+    range: 'Sheet1!A:H',
     valueInputOption: 'RAW',
     requestBody: { values: [row.map(safeSheetCell)] },
   })
@@ -98,7 +100,7 @@ export async function POST(request: Request) {
       )
     }
 
-    const { firstName, lastName, phone, email, address } = parsed.data
+    const { firstName, lastName, hometownCity, phone, email, address } = parsed.data
     const instagram = parsed.data.instagram?.replace(/^@/, '') || undefined
 
     const emailLimit = rateLimit(`submit-interest-email:${email}`, {
@@ -119,6 +121,7 @@ export async function POST(request: Request) {
     const { error: dbError } = await supabase.from('pnm_submissions').insert({
       first_name: firstName,
       last_name: lastName,
+      hometown_city: hometownCity,
       phone,
       email,
       instagram: instagram ?? null,
@@ -132,7 +135,7 @@ export async function POST(request: Request) {
 
     try {
       const timestamp = new Date().toLocaleString('en-US', { timeZone: 'America/Chicago' })
-      await appendToSheet([timestamp, firstName, lastName, phone, email, instagram ?? '', address ?? ''])
+      await appendToSheet([timestamp, firstName, lastName, hometownCity, phone, email, instagram ?? '', address ?? ''])
     } catch (sheetError) {
       console.error('Google Sheets error (non-fatal):', sheetError)
     }

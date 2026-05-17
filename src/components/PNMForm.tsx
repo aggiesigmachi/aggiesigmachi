@@ -10,6 +10,7 @@ const EASE = [0.25, 0.46, 0.45, 0.94] as [number, number, number, number]
 interface FormValues {
   firstName: string
   lastName:  string
+  hometownCity: string
   phone:     string
   email:     string
   instagram: string
@@ -20,6 +21,7 @@ interface FormValues {
 const EMPTY: FormValues = {
   firstName: '',
   lastName:  '',
+  hometownCity: '',
   phone:     '',
   email:     '',
   instagram: '',
@@ -243,6 +245,11 @@ export default function PNMForm({ contentBlocks = {} }: { contentBlocks?: Record
                       autoComplete="family-name"
                     />
                   </div>
+                  <Field
+                    label="Hometown City" placeholder="Houston, TX"
+                    value={values.hometownCity} onChange={set('hometownCity')}
+                    autoComplete="address-level2"
+                  />
                   <Field
                     label="Phone" type="tel" placeholder="(512) 555-0100"
                     value={values.phone} onChange={set('phone')}
