@@ -17,6 +17,11 @@ const cleanedString = (max: number) => z
   .max(max)
   .transform(normalizeText)
 
+function isMissingHometownColumnError(error: { code?: string; message?: string }) {
+  const message = error.message ?? ''
+  return error.code === '42703' || message.includes('hometown_city')
+}
+
 const schema = z.object({
   firstName: cleanedString(60).pipe(z.string().min(1).regex(nameRegex)),
   lastName: cleanedString(60).pipe(z.string().min(1).regex(nameRegex)),
@@ -118,7 +123,7 @@ export async function POST(request: Request) {
     }
 
     const supabase = createServiceClient()
-    const { error: dbError } = await supabase.from('pnm_submissions').insert({
+    const submission = {
       first_name: firstName,
       last_name: lastName,
       hometown_city: hometownCity,
@@ -126,7 +131,26 @@ export async function POST(request: Request) {
       email,
       instagram: instagram ?? null,
       address: address ?? null,
-    })
+    }
+
+    let { error: dbError } = await supabase.from('pnm_submissions').insert(submission)
+
+    if (dbError && isMissingHometownColumnError(dbError)) {
+      console.warn('hometown_city column missing; saving hometown in notes fallback')
+      const fallbackSubmission = {
+        first_name: submission.first_name,
+        last_name: submission.last_name,
+        phone: submission.phone,
+        email: submission.email,
+        instagram: submission.instagram,
+        address: submission.address,
+      }
+      const fallback = await supabase.from('pnm_submissions').insert({
+        ...fallbackSubmission,
+        notes: `Hometown: ${hometownCity}`,
+      })
+      dbError = fallback.error
+    }
 
     if (dbError) {
       console.error('Supabase insert error:', dbError)

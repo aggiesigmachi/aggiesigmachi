@@ -6,7 +6,7 @@ interface Submission {
   id: string
   first_name: string
   last_name: string
-  hometown_city: string | null
+  hometown_city?: string | null
   phone: string
   email: string
   instagram: string | null
@@ -18,9 +18,50 @@ interface Submission {
   bid_status: 'accepted' | 'denied' | 'still_deciding' | null
 }
 
+type SectionId = 'responses' | 'good' | 'going_to_bid' | 'bidded' | 'bad'
+
+interface SignupSection {
+  id: SectionId
+  label: string
+  submissions: Submission[]
+  empty: string
+  color: string
+  message?: {
+    value: string
+    onChange: (value: string) => void
+    placeholder: string
+  }
+  showText: boolean
+  textMessage?: string
+}
+
 function formatDate(dateStr: string | null) {
   if (!dateStr) return null
   return new Date(dateStr + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+}
+
+function getVisibleHometown(s: Submission) {
+  if (s.hometown_city) return s.hometown_city
+  return s.notes?.match(/^Hometown:\s*(.+)$/m)?.[1] ?? null
+}
+
+function escapeHtml(value: unknown) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+function formatCategory(category: Submission['category']) {
+  const labels: Record<NonNullable<Submission['category']>, string> = {
+    good: 'Good',
+    bad: 'Bad',
+    going_to_bid: 'Going to Bid',
+    bidded: 'Bidded',
+  }
+  return category ? labels[category] : 'Responses'
 }
 
 function SubmissionCard({
@@ -50,6 +91,8 @@ function SubmissionCard({
     setEditingNote(false)
   }
 
+  const hometown = getVisibleHometown(s)
+
   return (
     <div className="bg-white border border-gray-200 rounded-xl px-4 py-4 sm:px-5 flex flex-col gap-2 min-w-0">
       {/* Top row — name + date */}
@@ -64,7 +107,7 @@ function SubmissionCard({
       {/* Phone + Instagram + hometown + address */}
       <div className="flex gap-4 text-xs text-gray-500 flex-wrap">
         <span className="break-words">{s.phone}</span>
-        {s.hometown_city && <span className="break-words text-gray-600">Hometown: {s.hometown_city}</span>}
+        {hometown && <span className="break-words text-gray-600">Hometown: {hometown}</span>}
         {s.instagram && (
           <a
             href={`https://instagram.com/${s.instagram}`}
@@ -220,12 +263,89 @@ function SubmissionCard({
   )
 }
 
-function SectionHeading({ label, count, color }: { label: string; count: number; color: string }) {
+function SectionHeading({
+  label,
+  count,
+  color,
+  collapsed,
+  onToggle,
+}: {
+  label: string
+  count: number
+  color: string
+  collapsed: boolean
+  onToggle: () => void
+}) {
   return (
-    <div className="flex items-center gap-3">
-      <h3 className="text-base font-semibold text-gray-800">{label}</h3>
-      <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${color}`}>{count}</span>
-    </div>
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-expanded={!collapsed}
+      className="flex w-full items-center justify-between gap-3 rounded-lg border border-gray-200 bg-white px-4 py-3 text-left transition hover:bg-gray-50"
+    >
+      <span className="flex min-w-0 items-center gap-3">
+        <span className="truncate text-base font-semibold text-gray-800">{label}</span>
+        <span className={`shrink-0 text-xs font-semibold px-2 py-0.5 rounded-full ${color}`}>{count}</span>
+      </span>
+      <span className="shrink-0 text-sm font-semibold text-[#570000]" aria-hidden="true">
+        {collapsed ? 'Show' : 'Hide'}
+      </span>
+    </button>
+  )
+}
+
+function CollapsibleSignupSection({
+  section,
+  collapsed,
+  onToggle,
+  search,
+  cardProps,
+}: {
+  section: SignupSection
+  collapsed: boolean
+  onToggle: () => void
+  search: string
+  cardProps: (showText: boolean, msg?: string) => Omit<Parameters<typeof SubmissionCard>[0], 's'>
+}) {
+  return (
+    <section className="flex flex-col gap-3">
+      <SectionHeading
+        label={section.label}
+        count={section.submissions.length}
+        color={section.color}
+        collapsed={collapsed}
+        onToggle={onToggle}
+      />
+      {!collapsed && (
+        <div className="flex flex-col gap-3">
+          {section.message && (
+            <div className="bg-white border border-gray-200 rounded-xl p-4 flex flex-col gap-2">
+              <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                Message <span className="font-normal text-gray-400">(pre-filled when you tap Text)</span>
+              </label>
+              <textarea
+                value={section.message.value}
+                onChange={e => section.message?.onChange(e.target.value)}
+                rows={3}
+                placeholder={section.message.placeholder}
+                className="border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-800 outline-none focus:ring-2 focus:ring-[#570000]/20 focus:border-[#570000] resize-none w-full"
+              />
+              <p className="text-[11px] text-gray-400">{section.message.value.length} characters</p>
+            </div>
+          )}
+          {section.submissions.length > 0
+            ? section.submissions.map(s => (
+              <SubmissionCard
+                key={s.id}
+                s={s}
+                {...cardProps(section.showText, section.textMessage)}
+              />
+            ))
+            : <p className="text-sm text-gray-400 py-4 text-center">{search ? 'No matches.' : section.empty}</p>
+          }
+        </div>
+      )}
+    </section>
   )
 }
 
@@ -236,13 +356,20 @@ export default function RecruitmentClient({ initialSubmissions }: { initialSubmi
   const [goingToBidMessage, setGoingToBidMessage] = useState('')
   const [biddedMessage, setBiddedMessage] = useState('')
   const [clearing, setClearing] = useState(false)
+  const [collapsed, setCollapsed] = useState<Record<SectionId, boolean>>({
+    responses: false,
+    good: false,
+    going_to_bid: false,
+    bidded: false,
+    bad: false,
+  })
 
   const q = search.toLowerCase()
   const matches = (s: Submission) =>
     s.first_name.toLowerCase().includes(q) ||
     s.last_name.toLowerCase().includes(q) ||
     s.email.toLowerCase().includes(q) ||
-    (s.hometown_city ?? '').toLowerCase().includes(q) ||
+    (getVisibleHometown(s) ?? '').toLowerCase().includes(q) ||
     (s.instagram ?? '').toLowerCase().includes(q)
 
   const responses    = submissions.filter(s => s.category === null          && matches(s))
@@ -250,6 +377,67 @@ export default function RecruitmentClient({ initialSubmissions }: { initialSubmi
   const bad          = submissions.filter(s => s.category === 'bad'         && matches(s))
   const goingToBid   = submissions.filter(s => s.category === 'going_to_bid' && matches(s))
   const bidded       = submissions.filter(s => s.category === 'bidded'      && matches(s))
+
+  const displaySections: SignupSection[] = [
+    {
+      id: 'responses',
+      label: 'Responses',
+      submissions: responses,
+      empty: 'No uncategorized submissions.',
+      color: 'bg-gray-100 text-gray-600',
+      showText: false,
+    },
+    {
+      id: 'good',
+      label: 'Good PNMs',
+      submissions: good,
+      empty: 'No good PNMs yet. Mark some from Responses above.',
+      color: 'bg-green-100 text-green-700',
+      message: {
+        value: smsMessage,
+        onChange: setSmsMessage,
+        placeholder: 'Type your message here, e.g. Hey! Rush starts tonight at 7pm at the chapter house. Come check us out!',
+      },
+      showText: true,
+      textMessage: smsMessage,
+    },
+    {
+      id: 'going_to_bid',
+      label: 'Going to Bid',
+      submissions: goingToBid,
+      empty: 'No PNMs marked for bidding yet.',
+      color: 'bg-blue-100 text-blue-700',
+      message: {
+        value: goingToBidMessage,
+        onChange: setGoingToBidMessage,
+        placeholder: "e.g. Hey! We'd love to extend you a bid. Keep an eye out, more details coming soon.",
+      },
+      showText: true,
+      textMessage: goingToBidMessage,
+    },
+    {
+      id: 'bidded',
+      label: 'Bidded',
+      submissions: bidded,
+      empty: 'No bidded PNMs yet.',
+      color: 'bg-purple-100 text-purple-700',
+      message: {
+        value: biddedMessage,
+        onChange: setBiddedMessage,
+        placeholder: "e.g. Congratulations! You've received a bid from Sigma Chi Eta Upsilon. We're excited to have you.",
+      },
+      showText: true,
+      textMessage: biddedMessage,
+    },
+    {
+      id: 'bad',
+      label: 'Bad PNMs',
+      submissions: bad,
+      empty: 'None marked as bad yet.',
+      color: 'bg-red-100 text-red-600',
+      showText: false,
+    },
+  ]
 
   async function updateSubmission(id: string, updates: Partial<Pick<Submission, 'category' | 'bid_date' | 'bid_status' | 'notes'>>) {
     const res = await fetch('/api/admin/update-submission', {
@@ -347,7 +535,7 @@ export default function RecruitmentClient({ initialSubmissions }: { initialSubmi
   function downloadCSV() {
     const headers = ['First Name', 'Last Name', 'Hometown City', 'Phone', 'Email', 'Instagram', 'Address', 'Submitted At', 'Category', 'Bid Date', 'Bid Status', 'Notes']
     const rows = submissions.map(s => [
-      s.first_name, s.last_name, s.hometown_city ?? '', s.phone, s.email,
+      s.first_name, s.last_name, getVisibleHometown(s) ?? '', s.phone, s.email,
       s.instagram ?? '', s.address ?? '',
       new Date(s.submitted_at).toLocaleString(),
       s.category ?? 'uncategorized',
@@ -365,6 +553,93 @@ export default function RecruitmentClient({ initialSubmissions }: { initialSubmi
     a.download = `recruitment-signups-${new Date().toISOString().slice(0, 10)}.csv`
     a.click()
     URL.revokeObjectURL(url)
+  }
+
+  function exportPDF() {
+    const groups: { label: string; submissions: Submission[] }[] = [
+      { label: 'Responses', submissions: submissions.filter(s => s.category === null) },
+      { label: 'Good PNMs', submissions: submissions.filter(s => s.category === 'good') },
+      { label: 'Going to Bid', submissions: submissions.filter(s => s.category === 'going_to_bid') },
+      { label: 'Bidded', submissions: submissions.filter(s => s.category === 'bidded') },
+      { label: 'Bad PNMs', submissions: submissions.filter(s => s.category === 'bad') },
+    ]
+    const generatedAt = new Date().toLocaleString()
+    const rowsFor = (items: Submission[]) => items.length > 0
+      ? items.map(s => `
+          <tr>
+            <td>${escapeHtml(`${s.first_name} ${s.last_name}`)}</td>
+            <td>${escapeHtml(getVisibleHometown(s) ?? '')}</td>
+            <td>${escapeHtml(s.phone)}</td>
+            <td>${escapeHtml(s.email)}</td>
+            <td>${escapeHtml(s.instagram ? `@${s.instagram}` : '')}</td>
+            <td>${escapeHtml(s.address ?? '')}</td>
+            <td>${escapeHtml(formatCategory(s.category))}</td>
+            <td>${escapeHtml(s.bid_date ? formatDate(s.bid_date) : '')}</td>
+            <td>${escapeHtml(s.bid_status ?? '')}</td>
+            <td>${escapeHtml(s.notes ?? '')}</td>
+          </tr>
+        `).join('')
+      : '<tr><td colspan="10" class="empty">No submissions.</td></tr>'
+
+    const html = `
+      <!doctype html>
+      <html>
+        <head>
+          <title>Recruitment Signups</title>
+          <style>
+            @page { margin: 0.45in; }
+            * { box-sizing: border-box; }
+            body { color: #1f2937; font-family: Arial, sans-serif; font-size: 11px; margin: 0; }
+            h1 { color: #570000; font-size: 22px; margin: 0 0 4px; }
+            .meta { color: #6b7280; margin: 0 0 18px; }
+            section { break-inside: avoid; margin: 0 0 22px; }
+            h2 { align-items: center; border-bottom: 2px solid #570000; display: flex; font-size: 15px; gap: 8px; justify-content: space-between; margin: 0 0 8px; padding-bottom: 5px; }
+            h2 span { color: #6b7280; font-size: 11px; font-weight: 600; }
+            table { border-collapse: collapse; table-layout: fixed; width: 100%; }
+            th, td { border: 1px solid #e5e7eb; overflow-wrap: anywhere; padding: 6px; text-align: left; vertical-align: top; }
+            th { background: #f9fafb; color: #4b5563; font-size: 9px; letter-spacing: 0.06em; text-transform: uppercase; }
+            .empty { color: #9ca3af; text-align: center; }
+          </style>
+        </head>
+        <body>
+          <h1>Recruitment Signups</h1>
+          <p class="meta">${escapeHtml(submissions.length)} total submissions - Generated ${escapeHtml(generatedAt)}</p>
+          ${groups.map(group => `
+            <section>
+              <h2>${escapeHtml(group.label)} <span>${group.submissions.length}</span></h2>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Hometown</th>
+                    <th>Phone</th>
+                    <th>Email</th>
+                    <th>Instagram</th>
+                    <th>Address</th>
+                    <th>Section</th>
+                    <th>Bid Date</th>
+                    <th>Bid Status</th>
+                    <th>Notes</th>
+                  </tr>
+                </thead>
+                <tbody>${rowsFor(group.submissions)}</tbody>
+              </table>
+            </section>
+          `).join('')}
+        </body>
+      </html>
+    `
+
+    const printWindow = window.open('', '_blank')
+    if (!printWindow) {
+      alert('Unable to open the PDF export window. Please allow pop-ups and try again.')
+      return
+    }
+    printWindow.document.open()
+    printWindow.document.write(html)
+    printWindow.document.close()
+    printWindow.focus()
+    printWindow.print()
   }
 
   const cardProps = (showText: boolean, msg?: string) => ({
@@ -397,6 +672,12 @@ export default function RecruitmentClient({ initialSubmissions }: { initialSubmi
             ↓ Export CSV
           </button>
           <button
+            onClick={exportPDF}
+            className="min-h-11 flex-1 text-sm border border-gray-200 text-gray-600 px-4 py-2 rounded-lg hover:bg-gray-50 transition sm:flex-none"
+          >
+            Export PDF
+          </button>
+          <button
             onClick={clearAllSubmissions}
             disabled={clearing || submissions.length === 0}
             className="min-h-11 flex-1 text-sm border border-red-200 text-red-600 px-4 py-2 rounded-lg hover:bg-red-50 disabled:opacity-40 disabled:cursor-not-allowed transition sm:flex-none"
@@ -406,89 +687,16 @@ export default function RecruitmentClient({ initialSubmissions }: { initialSubmi
         </div>
       </div>
 
-      {/* ── Responses ── */}
-      <div className="flex flex-col gap-3">
-        <SectionHeading label="Responses" count={responses.length} color="bg-gray-100 text-gray-600" />
-        {responses.length > 0
-          ? responses.map(s => <SubmissionCard key={s.id} s={s} {...cardProps(false)} />)
-          : <p className="text-sm text-gray-400 py-4 text-center">{search ? 'No matches.' : 'No uncategorized submissions.'}</p>
-        }
-      </div>
-
-      {/* ── Good PNMs ── */}
-      <div className="flex flex-col gap-3">
-        <SectionHeading label="Good PNMs" count={good.length} color="bg-green-100 text-green-700" />
-        <div className="bg-white border border-gray-200 rounded-xl p-4 flex flex-col gap-2">
-          <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
-            Message <span className="font-normal text-gray-400">(pre-filled when you tap Text)</span>
-          </label>
-          <textarea
-            value={smsMessage}
-            onChange={e => setSmsMessage(e.target.value)}
-            rows={3}
-            placeholder="Type your message here — e.g. Hey! Rush starts tonight at 7pm at the chapter house. Come check us out!"
-            className="border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-800 outline-none focus:ring-2 focus:ring-[#570000]/20 focus:border-[#570000] resize-none w-full"
-          />
-          <p className="text-[11px] text-gray-400">{smsMessage.length} characters</p>
-        </div>
-        {good.length > 0
-          ? good.map(s => <SubmissionCard key={s.id} s={s} {...cardProps(true)} />)
-          : <p className="text-sm text-gray-400 py-4 text-center">{search ? 'No matches.' : 'No good PNMs yet — mark some from Responses above.'}</p>
-        }
-      </div>
-
-      {/* ── Going to Bid ── */}
-      <div className="flex flex-col gap-3">
-        <SectionHeading label="Going to Bid" count={goingToBid.length} color="bg-blue-100 text-blue-700" />
-        <div className="bg-white border border-gray-200 rounded-xl p-4 flex flex-col gap-2">
-          <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
-            Message <span className="font-normal text-gray-400">(pre-filled when you tap Text)</span>
-          </label>
-          <textarea
-            value={goingToBidMessage}
-            onChange={e => setGoingToBidMessage(e.target.value)}
-            rows={3}
-            placeholder="e.g. Hey! We'd love to extend you a bid. Keep an eye out — more details coming soon."
-            className="border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-800 outline-none focus:ring-2 focus:ring-[#570000]/20 focus:border-[#570000] resize-none w-full"
-          />
-          <p className="text-[11px] text-gray-400">{goingToBidMessage.length} characters</p>
-        </div>
-        {goingToBid.length > 0
-          ? goingToBid.map(s => <SubmissionCard key={s.id} s={s} {...cardProps(true, goingToBidMessage)} />)
-          : <p className="text-sm text-gray-400 py-4 text-center">{search ? 'No matches.' : 'No PNMs marked for bidding yet.'}</p>
-        }
-      </div>
-
-      {/* ── Bidded ── */}
-      <div className="flex flex-col gap-3">
-        <SectionHeading label="Bidded" count={bidded.length} color="bg-purple-100 text-purple-700" />
-        <div className="bg-white border border-gray-200 rounded-xl p-4 flex flex-col gap-2">
-          <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
-            Message <span className="font-normal text-gray-400">(pre-filled when you tap Text)</span>
-          </label>
-          <textarea
-            value={biddedMessage}
-            onChange={e => setBiddedMessage(e.target.value)}
-            rows={3}
-            placeholder="e.g. Congratulations! You've received a bid from Sigma Chi Eta Upsilon. We're excited to have you."
-            className="border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-800 outline-none focus:ring-2 focus:ring-[#570000]/20 focus:border-[#570000] resize-none w-full"
-          />
-          <p className="text-[11px] text-gray-400">{biddedMessage.length} characters</p>
-        </div>
-        {bidded.length > 0
-          ? bidded.map(s => <SubmissionCard key={s.id} s={s} {...cardProps(true, biddedMessage)} />)
-          : <p className="text-sm text-gray-400 py-4 text-center">{search ? 'No matches.' : 'No bidded PNMs yet.'}</p>
-        }
-      </div>
-
-      {/* ── Bad PNMs ── */}
-      <div className="flex flex-col gap-3">
-        <SectionHeading label="Bad PNMs" count={bad.length} color="bg-red-100 text-red-600" />
-        {bad.length > 0
-          ? bad.map(s => <SubmissionCard key={s.id} s={s} {...cardProps(false)} />)
-          : <p className="text-sm text-gray-400 py-4 text-center">{search ? 'No matches.' : 'None marked as bad yet.'}</p>
-        }
-      </div>
+      {displaySections.map(section => (
+        <CollapsibleSignupSection
+          key={section.id}
+          section={section}
+          collapsed={collapsed[section.id]}
+          onToggle={() => setCollapsed(prev => ({ ...prev, [section.id]: !prev[section.id] }))}
+          search={search}
+          cardProps={cardProps}
+        />
+      ))}
 
     </div>
   )
