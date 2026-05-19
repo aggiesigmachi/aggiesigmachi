@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useRef, useCallback, useEffect } from 'react'
-import ReactCrop, { type Crop, type PixelCrop, centerCrop, makeAspectCrop } from 'react-image-crop'
+import ReactCrop, { type Crop, type PixelCrop, centerCrop, makeAspectCrop, convertToPixelCrop } from 'react-image-crop'
 import 'react-image-crop/dist/ReactCrop.css'
 
 interface Props {
@@ -35,11 +35,14 @@ export default function ImageCropModal({ file, aspectRatio, circularCrop = false
 
   const onImageLoad = useCallback((e: React.SyntheticEvent<HTMLImageElement>) => {
     const { naturalWidth: w, naturalHeight: h } = e.currentTarget
+    let initialCrop: Crop
     if (aspectRatio) {
-      setCrop(centerAspectCrop(w, h, aspectRatio))
+      initialCrop = centerAspectCrop(w, h, aspectRatio)
     } else {
-      setCrop({ unit: '%', x: 5, y: 5, width: 90, height: 90 })
+      initialCrop = { unit: '%', x: 5, y: 5, width: 90, height: 90 }
     }
+    setCrop(initialCrop)
+    setCompletedCrop(convertToPixelCrop(initialCrop, w, h))
   }, [aspectRatio])
 
   async function handleApply() {

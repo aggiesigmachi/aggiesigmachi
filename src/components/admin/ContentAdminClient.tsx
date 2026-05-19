@@ -295,8 +295,13 @@ export default function ContentAdminClient({
       if (row === 'row1') setUploadingRow1(idx); else setUploadingRow2(idx)
       const url = await uploadBlob(`logos/${row}-${idx}-${ts}.png`, blob)
       if (row === 'row1') setUploadingRow1(null); else setUploadingRow2(null)
-      const setter = row === 'row1' ? setRow1 : setRow2
-      if (url) setter(s => s.map((c, i) => i === idx ? { ...c, src: url } : c))
+      if (url) {
+        const id = row === 'row1' ? 'internships_row1' : 'internships_row2'
+        const currentRows = row === 'row1' ? row1 : row2
+        const nextRows = currentRows.map((c, i) => i === idx ? { ...c, src: url } : c)
+        if (row === 'row1') setRow1(nextRows); else setRow2(nextRows)
+        await saveJson(id, nextRows)
+      }
     }
   }
 
@@ -1084,7 +1089,7 @@ export default function ContentAdminClient({
       {pendingCrop && (
         <ImageCropModal
           file={pendingCrop.file}
-          aspectRatio={1}
+          aspectRatio={pendingCrop.kind === 'logo' ? undefined : 1}
           circularCrop={pendingCrop.kind === 'member' || pendingCrop.kind === 'founder'}
           onApply={handleCropApply}
           onCancel={() => setPendingCrop(null)}
