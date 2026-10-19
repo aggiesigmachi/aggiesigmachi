@@ -35,9 +35,8 @@ const CHAPTER_LINKS = [
 ]
 
 const RESOURCE_LINKS = [
-  { label: 'Alumni Portal', href: 'https://www.trailblaize.net/' },
-  { label: 'Rush Info',     href: '/recruitment'     },
-  { label: 'Contact Us',    href: '/contact'          },
+  { label: 'Rush Info',  href: '/recruitment' },
+  { label: 'Contact Us', href: '/contact'     },
 ]
 
 const LEGAL_LINKS = [

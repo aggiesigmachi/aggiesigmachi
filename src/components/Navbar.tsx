@@ -241,35 +241,6 @@ export default function Navbar({ logoUrl }: { logoUrl?: string }) {
           </div>
         </LayoutGroup>
 
-        {/* ── Alumni Portal CTA ── */}
-        <a
-          href="https://www.trailblaize.net/"
-          target="_blank"
-          rel="noopener noreferrer"
-          className={[
-            'group hidden md:inline-flex items-center justify-center shrink-0 overflow-hidden',
-            'font-inter text-[11px] font-semibold tracking-[0.15em] uppercase',
-            'px-5 py-2 border rounded-[4px] cursor-pointer transition-colors duration-300',
-            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-crimson',
-            scrolled
-              ? 'border-crimson text-crimson hover:bg-crimson/[0.05]'
-              : 'border-cream/40 text-cream hover:border-cream/70 hover:bg-cream/[0.06]',
-          ].join(' ')}
-        >
-          <span className="block overflow-hidden relative leading-none h-[1.1em]">
-            <span className="block transition-transform duration-[450ms] [transition-timing-function:cubic-bezier(0.76,0,0.24,1)] group-hover:-translate-y-full">
-              Alumni Portal
-            </span>
-            <span className={[
-              'absolute top-0 left-0 right-0 translate-y-full',
-              'transition-transform duration-[450ms] [transition-timing-function:cubic-bezier(0.76,0,0.24,1)] group-hover:translate-y-0',
-              scrolled ? 'text-gold' : 'text-gold-light',
-            ].join(' ')}>
-              Alumni Portal
-            </span>
-          </span>
-        </a>
-
         {/* ── Mobile hamburger ── */}
         <button
           onClick={() => setMobileOpen(o => !o)}
@@ -332,15 +303,6 @@ export default function Navbar({ logoUrl }: { logoUrl?: string }) {
               )
             })}
             <div className="mt-8 flex flex-col gap-3">
-              <CTAButton
-                label="Alumni Portal"
-                href="https://www.trailblaize.net/"
-                target="_blank"
-                rel="noopener noreferrer"
-                variant="ghost"
-                className="w-full justify-center py-4"
-                onClick={() => setMobileOpen(false)}
-              />
               <CTAButton
                 label="Rush Sigma Chi"
                 href="/recruitment"

@@ -86,13 +86,6 @@ export default function SupportSection() {
               href="#support"
               variant="gold"
             />
-            <CTAButton
-              label="Alumni Portal"
-              href="https://www.trailblaize.net/"
-              target="_blank"
-              rel="noopener noreferrer"
-              variant="ghost"
-            />
           </div>
         </motion.div>
       </div>
