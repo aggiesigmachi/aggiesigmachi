@@ -50,3 +50,7 @@ next-env.d.ts
 *.njsproj
 *.sln
 *.sw?
+
+# Python cache
+__pycache__/
+*.pyc

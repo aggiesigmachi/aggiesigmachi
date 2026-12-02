@@ -722,4 +722,4 @@ Don't be afraid to make changes. The worst-case scenario is "revert the deployme
 Good luck. Take care of the brotherhood.
 
 — Thomas Pham, Pro-Consul, Eta Upsilon, Fall '23
-Email me with any questions. thomaspham2000@gmail.com
+Questions? Reach out through the chapter Google account, and it can be passed along to me.
