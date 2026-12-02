@@ -69,7 +69,7 @@ const VARIANTS: Record<NonNullable<CTAButtonProps['variant']>, string> = {
     'focus-visible:ring-cream focus-visible:ring-offset-transparent',
 
   // Crimson outline — ghost with crimson border + crimson text, for light surfaces
-  // Used for: Alumni Portal, secondary actions on cream backgrounds
+  // Used for: secondary actions on cream backgrounds
   outline:
     'px-6 py-2 border border-crimson text-crimson bg-transparent ' +
     'hover:bg-crimson/[0.05] ' +

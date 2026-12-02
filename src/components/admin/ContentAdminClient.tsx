@@ -654,7 +654,7 @@ export default function ContentAdminClient({
         <div>
           <SectionLabel>Interest Form</SectionLabel>
           <div className="flex flex-col gap-4">
-            <TextField label="Eyebrow (e.g. season)" id="pnm_eyebrow" value={get('pnm_eyebrow', 'Spring 2026 Rush · Eta Upsilon Chapter')} onChange={setField('pnm_eyebrow')} onSave={saveField} saving={saving} saved={saved} />
+            <TextField label="Eyebrow" id="pnm_eyebrow" value={get('pnm_eyebrow', 'Fall and Spring Recruitment · Eta Upsilon Chapter')} onChange={setField('pnm_eyebrow')} onSave={saveField} saving={saving} saved={saved} />
             <TextField label="Heading" id="pnm_heading" value={get('pnm_heading', 'Express Your Interest')} onChange={setField('pnm_heading')} onSave={saveField} saving={saving} saved={saved} />
             <TextAreaField label="Body Text" id="pnm_body" value={get('pnm_body', 'Fill out the form and a member of our recruitment team will reach out to you personally before Rush begins.')} onChange={setField('pnm_body')} onSave={saveField} saving={saving} saved={saved} rows={3} />
             <TextField label="Success Heading" id="pnm_success_heading" value={get('pnm_success_heading', "You're on the list.")} onChange={setField('pnm_success_heading')} onSave={saveField} saving={saving} saved={saved} />

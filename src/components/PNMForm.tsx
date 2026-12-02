@@ -124,7 +124,7 @@ export default function PNMForm({ contentBlocks = {} }: { contentBlocks?: Record
   const inView   = useInView(panelRef, { once: true, margin: '-80px' })
   const shouldReduce = useReducedMotion()
 
-  const pnmEyebrow       = contentBlocks['pnm_eyebrow']        ?? 'Spring 2026 Rush · Eta Upsilon Chapter'
+  const pnmEyebrow       = contentBlocks['pnm_eyebrow']        ?? 'Fall and Spring Recruitment · Eta Upsilon Chapter'
   const pnmHeading       = contentBlocks['pnm_heading']        ?? 'Express Your Interest'
   const pnmBody          = contentBlocks['pnm_body']           ?? 'Fill out the form and a member of our recruitment team will reach out to you personally before Rush begins.'
   const pnmSuccessHeading = contentBlocks['pnm_success_heading'] ?? "You're on the list."
